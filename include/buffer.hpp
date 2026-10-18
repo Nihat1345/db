@@ -30,4 +30,5 @@ class Buffer{
     void add_record(std::unique_ptr<Record> record);
     std::unique_ptr<Block> block();
     size_t record_offset(Rid rid);
+    void clear();
 };

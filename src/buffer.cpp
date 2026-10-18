@@ -1,4 +1,5 @@
 #include "buffer.hpp"
+#include <cstring>
 
 void Buffer::pin(){
   block_->pin();
@@ -47,10 +48,77 @@ std::vector<char> Buffer::content(){
   return data;
 }
 void Buffer::print_content(){
-  std::string content(data.begin(),data.end());
-  std::cout<<content<<std::endl;
+  std::vector<std::string> asciiRepresentation(data.size(), ".");
+  size_t cursor = 0;
+  while (cursor < data.size()) {
+      char tag = data[cursor];
+      if (tag == 'S') {
+          size_t s_idx = cursor + 1;
+          while (s_idx < data.size() && data[s_idx] != '\0') {
+              unsigned char ch = static_cast<unsigned char>(data[s_idx]);
+              if (std::isprint(ch)) {
+                  asciiRepresentation[s_idx] = std::string(1, ch);
+              } else {
+                  asciiRepresentation[s_idx] = ".";
+              }
+              s_idx++;
+          }
+          if (s_idx < data.size()) {
+              asciiRepresentation[s_idx] = "."; // \0 için nokta
+          }
+          cursor = (s_idx < data.size()) ? s_idx + 1 : data.size();
+      } 
+      else if (tag == 'I' && cursor + 4 < data.size()) {
+          int val;
+          std::memcpy(&val, &data[cursor + 1], sizeof(int));
+          
+          if (val >= 0 && val < 100000) {
+              asciiRepresentation[cursor] = std::to_string(val);
+              asciiRepresentation[cursor + 1] = "";
+              asciiRepresentation[cursor + 2] = "";
+              asciiRepresentation[cursor + 3] = "";
+              asciiRepresentation[cursor + 4] = "";
+          } else {
+              asciiRepresentation[cursor] = "I";
+          }
+          cursor += 5;
+      } 
+      else {
+          unsigned char ch = static_cast<unsigned char>(data[cursor]);
+          if (std::isprint(ch)) {
+              asciiRepresentation[cursor] = std::string(1, ch);
+          } else {
+              asciiRepresentation[cursor] = ".";
+          }
+          cursor++;
+      }
+  }
+  for (size_t i = 0; i < data.size(); i += 16) {
+      std::printf("%04zX   | ", i);
+      for (size_t j = 0; j < 16; ++j) {
+          if (i + j < data.size()) {
+              std::printf("%02X ", static_cast<unsigned char>(data[i + j]));
+          } else {
+              std::printf("   ");
+          }
+      }
+      std::printf("| ");
+      size_t printed_chars = 0;
+      for (size_t j = 0; j < 16; ++j) {
+          if (i + j < data.size()) {
+              std::cout << asciiRepresentation[i + j];
+              printed_chars += asciiRepresentation[i + j].length();
+          }
+      }
+      long padding = 16 - static_cast<long>(printed_chars);
+      if (padding > 0) {
+          std::cout << std::string(padding, ' ');
+      }
+      std::cout << std::endl;
+  }
 }
 void Buffer::set_int(int value, size_t offset){
+  data[offset-1] = 'I';
   for(size_t i = offset; i<offset+sizeof(int); i++){
     data[i] = value& 0xFF;
     value>>=8;
@@ -58,6 +126,7 @@ void Buffer::set_int(int value, size_t offset){
   is_dirty = true;
 }
 void Buffer::set_string(std::string value, size_t offset){
+  data[offset-1] = 'S';
   for(size_t i = offset; i<offset+value.size(); i++){
     data[i] = value[i-offset];
   }
@@ -91,4 +160,9 @@ std::unique_ptr<Block> Buffer::block(){
 }
 size_t Buffer::record_offset(Rid rid){ 
   return slot_array[rid];
+}
+
+void Buffer::clear(){
+  data.clear();
+  data.resize(DEFAULT_BLOCK_SIZE);
 }

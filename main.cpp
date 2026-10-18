@@ -29,5 +29,6 @@ int main(void){
   buffer->assign(std::move(block));
   int marias_surname = buffer->get_int(buffer->record_offset(id)+offset);
   std::cout<<marias_surname<<std::endl;
+  buffer->print_content();
   return 0;
 }
