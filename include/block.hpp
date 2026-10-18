@@ -1,0 +1,28 @@
+#pragma once 
+#include "fwd.hpp"
+#include <fstream>
+#include <vector>
+#include <iostream>
+#include <filesystem>
+
+
+static const long long DEFAULT_BLOCK_SIZE = 4096;
+
+class Block{
+  private:
+    size_t block_size_;
+    std::string file_name_;
+    size_t block_number_;
+    size_t file_size_;
+    size_t pin_count;
+    void append(void);
+  public:
+    Block(std::string table_name);
+    Block(std::string table_name, size_t block_number); 
+    void pin();
+    void unpin();
+    size_t id(void);
+    std::string table_name(void);
+    size_t file_size();
+    bool is_pinned();
+};

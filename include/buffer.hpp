@@ -1,0 +1,33 @@
+#pragma once
+#include "fwd.hpp"
+#include <string>
+#include <vector>
+#include <map>
+#include "record.hpp"
+#include "block.hpp"
+
+class Buffer{
+  private:
+    std::vector<char> data;
+    bool is_dirty;
+    std::unique_ptr<Block> block_;
+    std::vector<std::unique_ptr<Record>> records;
+    std::map<Rid,size_t> slot_array;
+    size_t remained_area = DEFAULT_BLOCK_SIZE;
+  public:
+    Buffer() = default;
+    void pin();
+    void unpin();
+    bool dirty();
+    std::unique_ptr<Block> flush();
+    void assign(std::unique_ptr<Block> block);
+    std::vector<char> content();
+    void print_content();
+    void set_int(int value, size_t offset);
+    void set_string(std::string value, size_t offset);
+    int get_int(size_t offset);
+    std::string get_string(size_t offset);
+    void add_record(std::unique_ptr<Record> record);
+    std::unique_ptr<Block> block();
+    size_t record_offset(Rid rid);
+};
