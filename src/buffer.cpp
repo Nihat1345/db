@@ -25,12 +25,17 @@ std::unique_ptr<Block> Buffer::flush(){
   for(const std::unique_ptr<Record>& record: records){
     size_t offset;
     if(slot_array.find(record->id()) != slot_array.end()){
-      offset = slot_array[record->id()];
+      offset = record_offset(record->id());
     }
-    else offset = remained_area-record->size()+1;
+    else {
+      offset = remained_area-record->size()-1;
+      remained_area -=record->size()+1;
+    }
     slot_array[record->id()]= offset;
-    remained_area-=record->size()+1;
     for(const std::unique_ptr<Field>& field: record->field_array()){
+      if(offset+field->start()>data.size()){
+        std::cerr<<"Out of bounds"<<std::endl;
+      }
       if(std::holds_alternative<int>(field->value())){
         set_int(std::get<int>(field->value()),offset+ field->start());
       }
@@ -117,7 +122,26 @@ void Buffer::print_content(){
       std::cout << std::endl;
   }
 }
+
+void Buffer::shrink_buffer(){
+  size_t last =DEFAULT_BLOCK_SIZE;
+  for(auto& record: records){
+    size_t roffset = last-record->size()-1;
+    for(auto& field : record->field_array()){
+      if(field->type() == Field_type::INT){
+        set_int(std::get<int>(field->value()),roffset+field->start());
+      }
+      else set_string(std::get<std::string>(field->value()),roffset+field->start());
+    }
+    slot_array[record->id()] = roffset;
+    last = roffset;
+  }
+}
+
 void Buffer::set_int(int value, size_t offset){
+  if(remained_area>sizeof(int) && offset<sizeof(int)){
+    shrink_buffer();
+  }
   data[offset-1] = 'I';
   for(size_t i = offset; i<offset+sizeof(int); i++){
     data[i] = value& 0xFF;
@@ -126,6 +150,9 @@ void Buffer::set_int(int value, size_t offset){
   is_dirty = true;
 }
 void Buffer::set_string(std::string value, size_t offset){
+  if(remained_area>value.size() && offset<value.size()){
+    shrink_buffer();
+  }
   data[offset-1] = 'S';
   for(size_t i = offset; i<offset+value.size(); i++){
     data[i] = value[i-offset];
@@ -150,10 +177,21 @@ std::string Buffer::get_string(size_t offset){
 }
 
 void Buffer::add_record(std::unique_ptr<Record> record){
+  slot_array[record->id()] = remained_area-record->size()-1;
+  remained_area-=record->size()+1;
   records.push_back(std::move(record));
 }
-
-
+void Buffer::remove_record(Rid id){
+  if(slot_array.find(id) != slot_array.end()){
+    slot_array.erase(id);
+  }
+  else{
+    std::cout<<"There is not a Record with "<<id<<std::endl;
+  }
+  std::erase_if(records,[&](std::unique_ptr<Record>& record){
+      return record->id() == id;
+      });
+}
 
 std::unique_ptr<Block> Buffer::block(){
   return std::move(block_);

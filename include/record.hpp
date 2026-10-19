@@ -18,7 +18,7 @@ class Record{
     std::shared_ptr<Schema> schema_;
     std::map<std::string,size_t>offset_;
     std::vector<std::unique_ptr<Field>> fields;
-    size_t size_ = 20;
+    size_t size_ = 0;
   public:
     Record(Rid id,std::shared_ptr<Schema> schema);
     Rid id();

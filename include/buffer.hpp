@@ -28,7 +28,9 @@ class Buffer{
     int get_int(size_t offset);
     std::string get_string(size_t offset);
     void add_record(std::unique_ptr<Record> record);
+    void remove_record(Rid id);
     std::unique_ptr<Block> block();
     size_t record_offset(Rid rid);
+    void shrink_buffer();
     void clear();
 };

@@ -22,7 +22,6 @@ class Field{
     std::variant<int,std::string> value_;
   public:
     Field(std::string field_name,Field_type type);
-    Field(std::string field_name,Field_type type,size_t size);
     static std::string field_to_str(Field_type type);
     std::string name(){ return field_name_;}
     Field_type type();
@@ -31,6 +30,7 @@ class Field{
     size_t start(); 
     size_t end();
     void set_value(std::variant<int,std::string> value);
+    void set_size(size_t size);
     std::variant<int,std::string> value();
 };
 

@@ -18,6 +18,11 @@ void Record::insert_into(std::string field_name,std::variant<int,std::string> va
     std::cerr<<"Incorrect type"<<std::endl;
     std::exit(1);
   }
+  field->set_value(value);
+  if(field->type() == Field_type::VARCHAR){
+    field->set_size(std::get<std::string>(field->value()).size());
+  }
+  else field->set_size(sizeof(int));
   if(fields.empty()){
     offset_[field_name] = 0;
     field->set_range(0,field->size());
@@ -28,7 +33,6 @@ void Record::insert_into(std::string field_name,std::variant<int,std::string> va
     offset_[field_name] = start;
     field->set_range(start,end);
   }
-  field->set_value(value);
   size_+=field->size();
   fields.push_back(std::move(field));
 }
@@ -39,9 +43,15 @@ void Record::delete_value(std::string field_name){
 }
 
 size_t Record::offset(std::string field_name){
+  if(offset_.find(field_name) != offset_.end())
   return offset_[field_name];
+  else{
+    std::cerr<<"There is not a instance of "<<field_name<<std::endl;
+    std::exit(1);
+  }
 }
 size_t Record::size(){
+  std::cout<<size_<<std::endl;
   return size_;
 }
 std::vector<std::unique_ptr<Field>> Record::field_array(){ 
