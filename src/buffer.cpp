@@ -29,15 +29,15 @@ std::unique_ptr<Block> Buffer::flush(){
     }
     else {
       offset = remained_area-record->size()-1;
-      remained_area -=record->size()+1;
     }
     slot_array[record->id()]= offset;
+    remained_area-=record->size()+1;
     for(const std::unique_ptr<Field>& field: record->field_array()){
       if(offset+field->start()>data.size()){
         std::cerr<<"Out of bounds"<<std::endl;
       }
       if(std::holds_alternative<int>(field->value())){
-        set_int(std::get<int>(field->value()),offset+ field->start());
+        set_int(std::get<int>(field->value()),offset+field->start());
       }
       else set_string(std::get<std::string>(field->value()),offset+field->start());
     }
@@ -142,7 +142,8 @@ void Buffer::set_int(int value, size_t offset){
   if(remained_area>sizeof(int) && offset<sizeof(int)){
     shrink_buffer();
   }
-  data[offset-1] = 'I';
+  data[offset] = 'I';
+  offset++;
   for(size_t i = offset; i<offset+sizeof(int); i++){
     data[i] = value& 0xFF;
     value>>=8;
@@ -153,7 +154,8 @@ void Buffer::set_string(std::string value, size_t offset){
   if(remained_area>value.size() && offset<value.size()){
     shrink_buffer();
   }
-  data[offset-1] = 'S';
+  data[offset] = 'S';
+  offset++;
   for(size_t i = offset; i<offset+value.size(); i++){
     data[i] = value[i-offset];
   }
@@ -161,6 +163,7 @@ void Buffer::set_string(std::string value, size_t offset){
   is_dirty = true;
 }
 int Buffer::get_int(size_t offset){
+  offset++;
   int result = 0;
   for(size_t i = offset; i<offset+sizeof(int); i++){
     result|= (static_cast<int>(data[i]))<<((i-offset)*8);
@@ -169,6 +172,7 @@ int Buffer::get_int(size_t offset){
 }
 
 std::string Buffer::get_string(size_t offset){
+  offset++;
   std::string result = "";
   while(data[offset] != '\0'){
     result+=data[offset++];
@@ -177,8 +181,6 @@ std::string Buffer::get_string(size_t offset){
 }
 
 void Buffer::add_record(std::unique_ptr<Record> record){
-  slot_array[record->id()] = remained_area-record->size()-1;
-  remained_area-=record->size()+1;
   records.push_back(std::move(record));
 }
 void Buffer::remove_record(Rid id){

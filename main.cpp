@@ -20,15 +20,10 @@ int main(void){
   std::unique_ptr<Record> record2 = std::make_unique<Record>(2,schema);
   record2->insert_into("Name","Maria");
   record2->insert_into("Surname","Beckman");
-  record2->insert_into("Age",24);
-  Rid id = record2->id();
-  size_t offset = record2->offset("Age");
   buffer->add_record(std::move(record));
   buffer->add_record(std::move(record2));
   block = buffer->flush();
   buffer->assign(std::move(block));
-  int marias_surname = buffer->get_int(buffer->record_offset(id)+offset);
-  std::cout<<marias_surname<<std::endl;
   buffer->print_content();
   return 0;
 }

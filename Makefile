@@ -7,7 +7,6 @@ CXXFLAGS    := -g3 -Wall -Wextra -pedantic -Wshadow -fsanitize=address -Werror -
 LDFLAGS  := -fsanitize=address
 SRCS := $(shell find . -maxdepth 2 -type f -name '*.cpp' -print)
 OBJS := $(patsubst ./%, $(BUILD_DIR)/%, $(SRCS:.cpp=.o))
-DEPS := $(OBJS:.o=.d)
 .PHONY: all clean run
 all: $(BUILD_DIR)/$(TARGET)
 $(BUILD_DIR)/$(TARGET): $(OBJS)
@@ -15,14 +14,12 @@ $(BUILD_DIR)/$(TARGET): $(OBJS)
 	@echo "Linking $@..."
 	$(CXX) $(OBJS) -o $@ $(LDFLAGS) 
 	@echo "Build successful!"
+	@echo "Running $(TARGET)..."
+	@./$(BUILD_DIR)/$(TARGET)
 $(BUILD_DIR)/%.o: ./%.cpp
 	@mkdir -p $(dir $@)
 	@echo "Compiling $< -> $@"
 	$(CXX) $(CXXFLAGS) -c $< -o $@
--include $(DEPS)
-run: all
-	@echo "Running $(TARGET)..."
-	@./$(BUILD_DIR)/$(TARGET)
 clean:
 	@echo "Cleaning build directory..."
 	@rm -rf $(BUILD_DIR)
