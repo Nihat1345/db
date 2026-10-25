@@ -4,9 +4,15 @@
 #include "field.hpp"
 
 
-Record::Record(Rid id, std::shared_ptr<Schema> schema){
+Record::Record(Rid id,std::string table_name,int block_id, std::shared_ptr<Schema> schema){
+  block_id_ = block_id;
+  table_name_ =table_name;
   id_ = id;
   schema_ =schema;
+}
+
+int Record::block_id(){
+  return block_id_;
 }
 Rid Record::id(){
   return id_;
@@ -55,4 +61,9 @@ size_t Record::size(){
 }
 std::vector<std::unique_ptr<Field>> Record::field_array(){ 
   return std::move(fields);
+}
+
+
+std::string Record::table_name(){
+  return table_name_;
 }

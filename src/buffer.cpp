@@ -1,6 +1,8 @@
 #include "buffer.hpp"
 #include <cstring>
 
+
+
 void Buffer::pin(){
   block_->pin();
 }
@@ -20,6 +22,9 @@ void Buffer::assign(std::unique_ptr<Block> block){
   file.close();
 }
 
+bool Buffer::pinned(){
+  return block_->is_pinned();
+}
 
 std::unique_ptr<Block> Buffer::flush(){
   for(const std::unique_ptr<Record>& record: records){

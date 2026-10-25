@@ -18,6 +18,7 @@ class Buffer{
     Buffer() = default;
     void pin();
     void unpin();
+    bool pinned();
     bool dirty();
     std::unique_ptr<Block> flush();
     void assign(std::unique_ptr<Block> block);
@@ -33,4 +34,5 @@ class Buffer{
     size_t record_offset(Rid rid);
     void shrink_buffer();
     void clear();
+    int id(){ return block_->id();}
 };
