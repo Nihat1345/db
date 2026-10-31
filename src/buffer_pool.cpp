@@ -9,6 +9,11 @@ Buffer_Pool::Buffer_Pool(){
   size_ = 0;
 }
 
+
+std::shared_ptr<Record> Buffer_Pool::get_record(std::shared_ptr<Record> record){
+  return buffer_[record->block_id()]->get_record(std::move(record));
+}
+
 void Buffer_Pool::assign(std::shared_ptr<Buffer> buffer, std::unique_ptr<Block> block){
   buffer->assign(std::move(block));
   buffer_[block->id()] = std::move(buffer);
@@ -64,7 +69,13 @@ void Buffer_Pool::flush(int block_id){
   buffer_[block_id]->flush();
 }
 
-void Buffer_Pool::add_record(std::unique_ptr<Record> record){
+
+std::shared_ptr<Buffer> Buffer_Pool::read(std::shared_ptr<Record> record){
+  return buffer_[record->block_id()];
+}
+
+
+void Buffer_Pool::add_record(std::shared_ptr<Record> record){
   std::unique_ptr<Block> block = std::make_unique<Block>(record->table_name(), record->block_id());
   add(std::move(block));
   buffer_[record->block_id()]->add_record(std::move(record));

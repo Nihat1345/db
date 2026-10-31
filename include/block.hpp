@@ -15,6 +15,7 @@ class Block{
     size_t block_number_;
     size_t file_size_;
     size_t pin_count;
+    std::unique_ptr<Block> next_;
     void append(void);
   public:
     Block(std::string table_name);
@@ -25,4 +26,6 @@ class Block{
     std::string table_name(void);
     size_t file_size();
     bool is_pinned();
+    std::unique_ptr<Block> next();
+
 };

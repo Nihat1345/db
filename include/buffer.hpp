@@ -11,7 +11,7 @@ class Buffer{
     std::vector<char> data;
     bool is_dirty;
     std::unique_ptr<Block> block_;
-    std::vector<std::unique_ptr<Record>> records;
+    std::vector<std::shared_ptr<Record>> records;
     std::map<Rid,size_t> slot_array;
     size_t remained_area = DEFAULT_BLOCK_SIZE;
   public:
@@ -28,7 +28,8 @@ class Buffer{
     void set_string(std::string value, size_t offset);
     int get_int(size_t offset);
     std::string get_string(size_t offset);
-    void add_record(std::unique_ptr<Record> record);
+    void add_record(std::shared_ptr<Record> record);
+    std::shared_ptr<Record> get_record(std::shared_ptr<Record> record);
     void remove_record(Rid id);
     std::unique_ptr<Block> block();
     size_t record_offset(Rid rid);

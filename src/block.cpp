@@ -6,9 +6,11 @@ Block::Block(std::string table_name){
   Block::append();
   block_size_ = DEFAULT_BLOCK_SIZE;
   block_number_ = file_size_/block_size_;
+  next_ = nullptr;
 }
 Block::Block(std::string table_name, size_t block_number){
   block_size_ = DEFAULT_BLOCK_SIZE;
+  next_ = nullptr;
   file_name_ = table_name;
   block_number_ = block_number;
   file_size_ = std::filesystem::file_size(file_name_);
@@ -47,4 +49,8 @@ void Block::pin(){
 }
 void Block::unpin(){
   pin_count--;
+}
+
+std::unique_ptr<Block> Block::next(){
+  return std::move(next_);
 }

@@ -26,8 +26,19 @@ bool Buffer::pinned(){
   return block_->is_pinned();
 }
 
+
+std::shared_ptr<Record> Buffer::get_record(std::shared_ptr<Record> record){
+  for(auto& r: records){
+    if(r->id() == record->id()){
+      return std::move(r);
+    }
+  }
+  std::cerr<<"There is no record"<<std::endl;
+  return nullptr;
+}
+
 std::unique_ptr<Block> Buffer::flush(){
-  for(const std::unique_ptr<Record>& record: records){
+  for(const std::shared_ptr<Record>& record: records){
     size_t offset;
     if(slot_array.find(record->id()) != slot_array.end()){
       offset = record_offset(record->id());
@@ -185,7 +196,7 @@ std::string Buffer::get_string(size_t offset){
   return result;
 }
 
-void Buffer::add_record(std::unique_ptr<Record> record){
+void Buffer::add_record(std::shared_ptr<Record> record){
   records.push_back(std::move(record));
 }
 void Buffer::remove_record(Rid id){
@@ -195,7 +206,7 @@ void Buffer::remove_record(Rid id){
   else{
     std::cout<<"There is not a Record with "<<id<<std::endl;
   }
-  std::erase_if(records,[&](std::unique_ptr<Record>& record){
+  std::erase_if(records,[&](std::shared_ptr<Record>& record){
       return record->id() == id;
       });
 }
