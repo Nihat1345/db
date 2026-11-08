@@ -31,4 +31,5 @@ class Record{
     size_t size();
     std::vector<std::unique_ptr<Field>> field_array();
     std::string table_name();
+    friend class Buffer;
 };

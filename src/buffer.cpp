@@ -180,11 +180,11 @@ void Buffer::set_string(std::string value, size_t offset){
 }
 int Buffer::get_int(size_t offset){
   offset++;
-  int result = 0;
+  uint32_t result = 0;
   for(size_t i = offset; i<offset+sizeof(int); i++){
-    result|= (static_cast<int>(data[i]))<<((i-offset)*8);
+    result|= (static_cast<uint32_t>(static_cast<unsigned char>(data[i])))<<((i-offset)*8);
   }
-  return result;
+  return static_cast<int>(result);
 }
 
 std::string Buffer::get_string(size_t offset){
@@ -222,3 +222,37 @@ void Buffer::clear(){
   data.clear();
   data.resize(DEFAULT_BLOCK_SIZE);
 }
+
+
+
+std::optional<Rid> Buffer::first()const{
+  if(slot_array.empty()){
+    return std::nullopt;
+  }
+  return  slot_array.begin()->first;
+}
+std::optional<Rid> Buffer::next(Rid after) const{
+  auto it = slot_array.upper_bound(after);
+  if(it == slot_array.end()) return std::nullopt;
+  else return it->first;
+}
+
+
+Tuple Buffer::read_tuple(Rid id, std::shared_ptr<Schema> schema){
+  Tuple t;
+  size_t pos = record_offset(id);
+  for(const auto& [name,type]: schema->fields()){
+    if(type == Field_type::INT){
+      t.push_back(get_int(pos));
+      pos+=sizeof(int)+1;
+    }
+    else{
+      std::string str = get_string(pos);
+      pos+=str.size()+2;
+      t.push_back(std::move(str));
+    }
+  }
+  return t;
+}
+
+

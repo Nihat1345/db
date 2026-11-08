@@ -6,6 +6,15 @@
 #include "record.hpp"
 #include "block.hpp"
 
+
+
+typedef std::vector<std::variant<int,std::string>> Tuple;
+
+struct Row{
+  Rid id;
+  Tuple tuple;
+};
+
 class Buffer{
   private:
     std::vector<char> data;
@@ -35,5 +44,8 @@ class Buffer{
     size_t record_offset(Rid rid);
     void shrink_buffer();
     void clear();
+    std::optional<Rid> first()const;
+    std::optional<Rid> next(Rid after) const;
+    Tuple read_tuple(Rid id, std::shared_ptr<Schema> schema);
     int id(){ return block_->id();}
 };

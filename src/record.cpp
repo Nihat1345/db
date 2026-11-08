@@ -25,21 +25,19 @@ void Record::insert_into(std::string field_name,std::variant<int,std::string> va
     std::exit(1);
   }
   field->set_value(value);
+  size_t encoded;
   if(field->type() == Field_type::VARCHAR){
     field->set_size(std::get<std::string>(field->value()).size());
+    encoded = field->size()+2;
   }
-  else field->set_size(sizeof(int));
-  if(fields.empty()){
-    offset_[field_name] = 0;
-    field->set_range(0,field->size()+1);
+  else {
+    field->set_size(sizeof(int));
+    encoded = field->size()+1;
   }
-  else{
-    size_t start = fields.back()->end()+1;
-    size_t end = start+field->size()+2;
-    offset_[field_name] = start;
-    field->set_range(start,end);
-  }
-  size_+=field->size()+2;
+  size_t start =size_;
+  offset_[field_name] = start;
+  field->set_range(start,start+encoded);
+  size_+=encoded;
   fields.push_back(std::move(field));
 }
 

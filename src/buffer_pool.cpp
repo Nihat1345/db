@@ -69,7 +69,6 @@ void Buffer_Pool::flush(int block_id){
   buffer_[block_id]->flush();
 }
 
-
 std::shared_ptr<Buffer> Buffer_Pool::read(std::shared_ptr<Record> record){
   return buffer_[record->block_id()];
 }
