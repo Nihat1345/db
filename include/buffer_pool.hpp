@@ -23,7 +23,7 @@ class Buffer_Pool{
     void assign(std::shared_ptr<Buffer> buffer, std::unique_ptr<Block> block);
     void evict(std::shared_ptr<Buffer> buffer);
     void add(std::unique_ptr<Block> block);
-    std::shared_ptr<Buffer> read(std::shared_ptr<Record> record);
+    std::shared_ptr<Buffer> read(int block_id);
     size_t size();
     void add_record(std::shared_ptr<Record> record);
     std::shared_ptr<Record> get_record(std::shared_ptr<Record> record);

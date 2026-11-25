@@ -44,8 +44,8 @@ class Buffer{
     size_t record_offset(Rid rid);
     void shrink_buffer();
     void clear();
-    std::optional<Rid> first()const;
-    std::optional<Rid> next(Rid after) const;
+    std::optional<Row> first(std::shared_ptr<Schema> schema);
+    std::optional<Row> next(Rid after,std::shared_ptr<Schema> schema);
     Tuple read_tuple(Rid id, std::shared_ptr<Schema> schema);
     int id(){ return block_->id();}
 };

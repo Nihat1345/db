@@ -18,27 +18,44 @@ Rid Record::id(){
   return id_;
 }
 void Record::insert_into(std::string field_name,std::variant<int,std::string> value){
-  std::unique_ptr<Field> field = std::make_unique<Field>(field_name,schema_->type(field_name));
-  if((schema_->type(field_name) == Field_type::INT && std::holds_alternative<std::string>(value)) || (schema_->type(field_name) == Field_type::VARCHAR && std::holds_alternative<int>(value))){
+  Field_type ftype = schema_->type(field_name);
+  if((ftype == Field_type::INT && std::holds_alternative<std::string>(value)) || (ftype == Field_type::VARCHAR && std::holds_alternative<int>(value))){
     std::cerr<<Field::field_to_str(schema_->type(field_name))<<" has value "<<std::get<std::string>(value)<<std::endl;
     std::cerr<<"Incorrect type"<<std::endl;
     std::exit(1);
   }
+  auto field = std::make_unique<Field>(field_name,ftype);
   field->set_value(value);
-  size_t encoded;
   if(field->type() == Field_type::VARCHAR){
     field->set_size(std::get<std::string>(field->value()).size());
-    encoded = field->size()+2;
   }
   else {
     field->set_size(sizeof(int));
-    encoded = field->size()+1;
   }
-  size_t start =size_;
-  offset_[field_name] = start;
-  field->set_range(start,start+encoded);
-  size_+=encoded;
-  fields.push_back(std::move(field));
+  auto schema_fields = schema_->fields();
+  std::unordered_set<std::string> exist;
+  for(const auto& f: fields){
+    exist.insert(f->name());
+  }
+  size_t index = 0;
+  for(const auto& [name,type]: schema_fields){
+    if(name == field_name) break;
+    if(exist.contains(name)) index++;
+  }
+  fields.insert(fields.begin()+index, std::move(field));
+  size_ = 0;
+  offset_.clear();
+  for(auto& f: fields){
+    size_t field_size;
+    if(f->type()== Field_type::VARCHAR){
+      field_size = f->size()+2;
+    }
+    else field_size = f->size()+1;
+    offset_[f->name()] = size_;
+    f->set_range(size_,size_+field_size);
+    size_+= field_size;
+
+  }
 }
 
 void Record::delete_value(std::string field_name){

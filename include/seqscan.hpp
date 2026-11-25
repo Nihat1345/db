@@ -1,0 +1,23 @@
+#pragma once
+
+#include <cstddef>
+#include <memory>
+#include "fwd.hpp"
+#include "catalog.hpp"
+#include "buffer_pool.hpp"
+#include "record.hpp"
+
+
+class SeqScan{
+  private:
+    std::shared_ptr<MetaData> metadata_;
+    std::shared_ptr<Buffer_Pool> pool_;
+    int  current_block_id;
+    Rid current_rid;
+    std::shared_ptr<Buffer> buffer;
+  public:
+    SeqScan(std::shared_ptr<MetaData> metadata,std::unique_ptr<Buffer_Pool>pool);
+    void init();
+    bool next(std::shared_ptr<Row>row);
+    void close();
+};

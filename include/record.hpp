@@ -8,6 +8,7 @@
 #include <map>
 #include <ranges>
 #include "field.hpp"
+#include <unordered_set>
 
 
 typedef size_t Rid;

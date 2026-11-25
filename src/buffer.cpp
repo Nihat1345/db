@@ -225,16 +225,22 @@ void Buffer::clear(){
 
 
 
-std::optional<Rid> Buffer::first()const{
+std::optional<Row> Buffer::first(std::shared_ptr<Schema> schema){
   if(slot_array.empty()){
     return std::nullopt;
   }
-  return  slot_array.begin()->first;
+  Row row;
+  row.id = slot_array.begin()->first;
+  row.tuple = read_tuple(row.id,std::move(schema));
+  return row;
 }
-std::optional<Rid> Buffer::next(Rid after) const{
+std::optional<Row> Buffer::next(Rid after,std::shared_ptr<Schema>schema){
   auto it = slot_array.upper_bound(after);
   if(it == slot_array.end()) return std::nullopt;
-  else return it->first;
+  Row row;
+  row.id = it->first;
+  row.tuple = read_tuple(row.id,std::move(schema));
+  return row;
 }
 
 
@@ -254,5 +260,4 @@ Tuple Buffer::read_tuple(Rid id, std::shared_ptr<Schema> schema){
   }
   return t;
 }
-
 

@@ -9,7 +9,6 @@ Buffer_Pool::Buffer_Pool(){
   size_ = 0;
 }
 
-
 std::shared_ptr<Record> Buffer_Pool::get_record(std::shared_ptr<Record> record){
   return buffer_[record->block_id()]->get_record(std::move(record));
 }
@@ -69,8 +68,9 @@ void Buffer_Pool::flush(int block_id){
   buffer_[block_id]->flush();
 }
 
-std::shared_ptr<Buffer> Buffer_Pool::read(std::shared_ptr<Record> record){
-  return buffer_[record->block_id()];
+
+std::shared_ptr<Buffer> Buffer_Pool::read(int block_id){
+  return std::move(buffer_[block_id]);
 }
 
 
