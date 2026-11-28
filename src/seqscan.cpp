@@ -12,6 +12,9 @@ void SeqScan::init(){
   buffer = nullptr;
 }
 bool SeqScan::next(std::shared_ptr<Row>row){
+  if(!row){
+    throw std::runtime_error("Scan received a null row");
+  }
   while(current_block_id<= metadata_->last_block_id){
     if(!buffer){
       buffer = pool_->read(current_block_id);

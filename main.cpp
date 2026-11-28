@@ -6,6 +6,8 @@
 #include "catalog.hpp"
 #include "buffer.hpp"
 #include "seqscan.hpp"
+#include "filter.hpp"
+#include "projection.hpp"
 
 int main(void){
   int block_id =0;
@@ -23,25 +25,32 @@ int main(void){
     std::shared_ptr<Record> record2 = std::make_shared<Record>(2,"Student.db",block_id,schema);
     record2->insert_into("Surname", "Beckman");
     record2->insert_into("Name", "Maria");
-    record2->insert_into("Salary",2000);
-    record->insert_into("Surname", "Beckman");
-    record->insert_into("Name", "John");
     record2->insert_into("Age", 20);
+    record2->insert_into("Salary",2000);
+    record->insert_into("Name", "John");
+    record->insert_into("Surname", "Beckman");
     record->insert_into("Age", 18);
     record->insert_into("Salary",3000);
     int id = record->block_id();
     pool->add_record(record);
     pool->add_record(record2);
     pool->flush(id);
-    std::unique_ptr<SeqScan> scan = std::make_unique<SeqScan>(meta,std::move(pool));
-    scan->init();
-    std::shared_ptr<Row> row = std::make_shared<Row>();
-    while(scan->next(row)){
+    Condition condition{
+      "Salary",
+      Operator::GE,
+      2000
+    };
+    std::vector<std::string> columns = {"Name","Age","Salary"};
+    auto scan = std::make_unique<SeqScan>(meta,std::move(pool));
+    auto filter = std::make_unique<Filter>(std::move(scan),meta->schema, condition);
+    auto projection = std::make_unique<Projection>(std::move(filter),meta->schema, columns);
+    auto row = std::make_shared<Row>();
+    projection->init();
+    while(projection->next(row)){
       for(const auto& value: row->tuple){
-        if(std::holds_alternative<std::string>(value)){
-          std::cout<<std::get<std::string>(value)<<" ";
-        }
-        else std::cout<<std::get<int>(value)<<" ";
+        std::visit([](const auto& v){
+            std::cout<<v<<' ';
+            },value);
       }
       std::cout<<std::endl;
     }

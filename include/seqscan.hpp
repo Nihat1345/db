@@ -6,9 +6,9 @@
 #include "catalog.hpp"
 #include "buffer_pool.hpp"
 #include "record.hpp"
+#include "abstract_operator.hpp"
 
-
-class SeqScan{
+class SeqScan: public Abstract_Operator{
   private:
     std::shared_ptr<MetaData> metadata_;
     std::shared_ptr<Buffer_Pool> pool_;
@@ -17,7 +17,7 @@ class SeqScan{
     std::shared_ptr<Buffer> buffer;
   public:
     SeqScan(std::shared_ptr<MetaData> metadata,std::unique_ptr<Buffer_Pool>pool);
-    void init();
-    bool next(std::shared_ptr<Row>row);
-    void close();
+    void init() override;
+    bool next(std::shared_ptr<Row>row) override;
+    void close() override;
 };
