@@ -8,8 +8,21 @@
 #include "seqscan.hpp"
 #include "filter.hpp"
 #include "projection.hpp"
+#include "lexer.hpp"
 
 int main(void){
+  std::unique_ptr<Lexer> lexer =std::make_unique<Lexer>();
+  std::string source;
+  while(true){
+    std::cout<<"sql> ";
+    std::getline(std::cin,source);
+    if(source == "exit") break;
+    auto tokens = lexer->lex(source);
+    for(const auto& token: tokens){
+      std::cout<<lexer->to_string(token)<<' ';
+    }
+    std::cout<<std::endl;
+  }
   int block_id =0;
   std::unique_ptr<Buffer_Pool> pool =  std::make_unique<Buffer_Pool>();
   std::unique_ptr<Catalog> catalog = std::make_unique<Catalog>();
