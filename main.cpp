@@ -19,7 +19,8 @@ int main(void){
     if(source == "exit") break;
     std::unique_ptr<Lexer> lexer =std::make_unique<Lexer>(source);
     std::unique_ptr<Parser> parser = std::make_unique<Parser>(std::move(lexer));
-    parser->program();
+    auto ast = parser->program();
+    parser->print_ast(ast.get());
   }
   int block_id =0;
   std::unique_ptr<Buffer_Pool> pool =  std::make_unique<Buffer_Pool>();

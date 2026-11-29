@@ -4,31 +4,74 @@ Parser::Parser(std::unique_ptr<Lexer> lexer): lexer_(std::move(lexer)){
 }
 
 bool Parser::match(TokenType type){
-  if(lookahead == TokenType::INVALID) lookahead = lexer_->lex().type;
+  if(lookahead == TokenType::INVALID) {
+    current_token = lexer_->lex();
+    lookahead = current_token.type;
+  }
   return type == lookahead;
 }
 void Parser::advance(){
-  lookahead = lexer_->lex().type;
+  current_token = lexer_->lex();
+  lookahead = current_token.type;
 }
 
-void Parser::program(){
-  statement();
+
+void Parser::print_ast(const Statement* stmt, const Expression* expr = nullptr, int depth = 0){
+    std::string indent(depth * 2, ' ');
+
+    if(stmt){
+        if(auto s = dynamic_cast<const Select_Statement*>(stmt)){
+            std::cout << "SELECT\n";
+            std::cout << indent << "  Columns: ";
+            if(s->select_all) std::cout << "*";
+            else for(const auto& c : s->columns) std::cout << c << " ";
+            std::cout << "\n  Table: " << s->table << '\n';
+            if(s->where) print_ast(nullptr, s->where.get(), depth + 1);
+        }
+        else if(auto p = dynamic_cast<const Insert_Statement*>(stmt)){
+            std::cout << "INSERT INTO " << p->table << '\n';
+            for(const auto& c : p->columns) std::cout << indent << "  Column: " << c << '\n';
+            for(const auto& v : p->values){
+                std::cout << indent << "  Value: ";
+                std::visit([](const auto& x){ std::cout << x; }, v);
+                std::cout << '\n';
+            }
+        }
+    }
+    else if(expr){
+        if(auto b = dynamic_cast<const Binary_Expression*>(expr)){
+            std::cout << indent << (b->op == Logical_Operator::AND ? "AND" : "OR") << '\n';
+            print_ast(nullptr, b->left.get(), depth + 1);
+            print_ast(nullptr, b->right.get(), depth + 1);
+        }
+        else if(auto c = dynamic_cast<const Comparison_Expression*>(expr)){
+            const char* ops[] = {"=", "!=", "<", ">", "<=", ">="};
+            std::cout << indent << c->column << " " << ops[static_cast<int>(c->op)] << " ";
+            std::visit([](const auto& v){ std::cout << v; }, c->value);
+            std::cout << '\n';
+        }
+    }
 }
-void Parser::statement(){
+
+std::unique_ptr<Statement> Parser::program(){
+  return statement();
+}
+std::unique_ptr<Statement> Parser::statement(){
   if(match(TokenType::SELECT)){
     advance();
-    select_statement();
+    return select_statement();
   }
   else if(match(TokenType::INSERT)){
     advance();
-    insert_statement();
+    return insert_statement();
   }
   else{
     throw std::runtime_error("statement():Invalid statement");
   }
 }
-void Parser::select_statement(){
-  select_list();
+std::unique_ptr<Statement> Parser::select_statement(){
+  auto node = std::make_unique<Select_Statement>();
+  select_list(*node);
   if(!match(TokenType::FROM)){
     throw std::runtime_error("Expected from clause");
   }
@@ -36,16 +79,20 @@ void Parser::select_statement(){
   if(!match(TokenType::IDENTIFIER)){
     throw std::runtime_error("Expected table name");
   }
+  node->table = current_token.lexeme;
   advance();
   if(match(TokenType::WHERE)){
-    where_clause();
+    advance();
+    node->where = where_clause();
   }
   if(!match(TokenType::SEMICOLON)){
     throw std::runtime_error("Missing semicolon");
   }
   advance();
+  return node;
 }
-void Parser::insert_statement(){
+std::unique_ptr<Statement> Parser::insert_statement(){
+  auto node = std::make_unique<Insert_Statement>();
   if(!match(TokenType::INTO)){
     throw std::runtime_error("Expected trailing into after insert");
   }
@@ -53,13 +100,23 @@ void Parser::insert_statement(){
   if(!match(TokenType::IDENTIFIER)){
     throw std::runtime_error("Expected table name");
   }
+  node->table = current_token.lexeme;
   advance();
+  if(match(TokenType::LEFT_PAREN)){
+    advance();
+    node->columns = column_list();
+    if(!match(TokenType::RIGHT_PAREN)){
+      throw std::runtime_error("Mismatched paranthesis");
+    }
+    advance();
+  }
   if(!match(TokenType::VALUES)){
     throw std::runtime_error("After table name expected keyword values");
   }
   advance();
   if(match(TokenType::LEFT_PAREN)){
-    value_list();
+    advance();
+    node->values = value_list();
     if(!match(TokenType::RIGHT_PAREN)){
       throw std::runtime_error("Mismatched paranthesis");
     }
@@ -72,106 +129,132 @@ void Parser::insert_statement(){
   else{
     throw std::runtime_error("Missing ( paranthesis");
   }
+  return node;
 }
-void Parser::select_list(){
+void Parser::select_list(Select_Statement &node){
   if(match(TokenType::STAR)){
+    node.select_all = true;
     advance();
+    return;
   }
   else{
-    column_list();
+    node.columns = column_list();
   }
 }
-void Parser::column_list(){
+std::vector<std::string> Parser::column_list(){
+  std::vector<std::string> columns;
   if(!match(TokenType::IDENTIFIER)){
     throw std::runtime_error("Expected an identifier for columns");
   }
-  advance();
-  while(match(TokenType::COMMA)){
+  while(true){
+    columns.push_back(current_token.lexeme);
+    advance();
+    if(!match(TokenType::COMMA)) break;
     advance();
     if(!match(TokenType::IDENTIFIER)){
     throw std::runtime_error("Expected an identifier for columns");
     }
-    advance();
   }
-  advance();
+  return columns;
 }
-void Parser::value_list(){
-  value();
+std::vector<std::variant<std::string,int>> Parser::value_list(){
+  std::vector<std::variant<std::string,int>> values;
+  values.push_back(value());
   while(match(TokenType::COMMA)){
     advance();
-    value();
+    values.push_back(value());
   }
+  return values;
 }
-void Parser::where_clause(){
-  advance();
-  expression();
+std::unique_ptr<Expression> Parser::where_clause(){
+  return expression();
 }
-void Parser::expression(){
-  term();
+std::unique_ptr<Expression> Parser::expression(){
+  auto left = term();
   while(match(TokenType::OR)){
     advance();
-    term();
+    auto node = std::make_unique<Binary_Expression>();
+    node->op = Logical_Operator::OR;
+    node->left = std::move(left);
+    node->right = term();
+    left = std::move(node);
   }
+  return left;
 }
-void Parser::term(){
-  factor();
+std::unique_ptr<Expression> Parser::term(){
+  auto left = factor();
   while(match(TokenType::AND)){
     advance();
-    factor();
+    auto node = std::make_unique<Binary_Expression>();
+    node->left = std::move(left);
+    node->op = Logical_Operator::AND;
+    node->right = factor();
+    left = std::move(node);
   }
+  return left;
 }
-void Parser::factor(){
+std::unique_ptr<Expression> Parser::factor(){
   if(match(TokenType::LEFT_PAREN)){
     advance();
-    expression();
-    advance();
+    auto node = expression();
     if(!match(TokenType::RIGHT_PAREN)){
       throw std::runtime_error("Mismatched paranthesis");
     }
+    advance();
+    return node;
   }
   else{
-    comparison();
+    return comparison();
   }
 }
-void Parser::comparison(){
+std::unique_ptr<Expression> Parser::comparison(){
   if(!match(TokenType::IDENTIFIER)){
     throw std::runtime_error("Expected a identifier");
   }
+  auto node = std::make_unique<Comparison_Expression>();
+  node->column = current_token.lexeme;
   advance();
-  comparator();
-  value();
+  node->op = comparator();
+  node->value = value();
+  return node;
 }
-void Parser::value(){
-  if(match(TokenType::IDENTIFIER) || match(TokenType::INTEGER)){
+std::variant<std::string,int> Parser::value(){
+  if(match(TokenType::IDENTIFIER)){
+    std::string val = current_token.lexeme;
     advance();
-    return;
+    return val;
+  }
+  else if(match(TokenType::INTEGER)){
+    int val = std::stoi(current_token.lexeme);
+    advance();
+    return val;
   }
   else throw std::runtime_error("Invalid value");
 }
-void Parser::comparator(){
+Comparator Parser::comparator(){
   if(match(TokenType::EQUAL)){
-    std::cout<<"= ";
     advance();
+    return Comparator::EQ;
   }
   else if(match(TokenType::NOT_EQUAL)){
-    std::cout<<"!= ";
     advance();
+    return Comparator::NE;
   }
   else if(match(TokenType::LESS)){
-    std::cout<<"< ";
     advance();
+    return Comparator::LT;
   }
   else if(match(TokenType::LESS_EQUAL)){
-    std::cout<<"<= ";
     advance();
+    return Comparator::LE;
   }
   else if(match(TokenType::GREATER)){
-    std::cout<<"> ";
     advance();
+    return Comparator::GT;
   }
   else if(match(TokenType::GREATER_EQUAL)){
-    std::cout<<">= ";
     advance();
+    return Comparator::GE;
   }
   else throw std::runtime_error("Expected a comparator");
 }
