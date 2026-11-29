@@ -8,20 +8,18 @@
 #include "seqscan.hpp"
 #include "filter.hpp"
 #include "projection.hpp"
+#include "parser.hpp"
 #include "lexer.hpp"
 
 int main(void){
-  std::unique_ptr<Lexer> lexer =std::make_unique<Lexer>();
   std::string source;
   while(true){
     std::cout<<"sql> ";
     std::getline(std::cin,source);
     if(source == "exit") break;
-    auto tokens = lexer->lex(source);
-    for(const auto& token: tokens){
-      std::cout<<lexer->to_string(token)<<' ';
-    }
-    std::cout<<std::endl;
+    std::unique_ptr<Lexer> lexer =std::make_unique<Lexer>(source);
+    std::unique_ptr<Parser> parser = std::make_unique<Parser>(std::move(lexer));
+    parser->program();
   }
   int block_id =0;
   std::unique_ptr<Buffer_Pool> pool =  std::make_unique<Buffer_Pool>();
@@ -50,7 +48,7 @@ int main(void){
     pool->flush(id);
     Condition condition{
       "Salary",
-      Operator::GE,
+      Operator::EQ,
       2000
     };
     std::vector<std::string> columns = {"Name","Age","Salary"};

@@ -1,3 +1,4 @@
+#pragma once
 #include <string>
 #include <algorithm>
 #include <cctype>
@@ -45,7 +46,11 @@ struct Token{
 };
 
 class Lexer{
+  private:
+    std::string source;
+    int index;
   public:
-    std::vector<Token> lex(std::string source);
+    Lexer(std::string source_);
+    Token lex();
     std::string to_string(Token token);
 };

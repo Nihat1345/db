@@ -1,76 +1,80 @@
 #include "lexer.hpp"
 
-std::vector<Token> Lexer::lex(std::string source){
-  std::vector<Token> tokens;
-  int index = 0;
+Lexer::Lexer(std::string source_){
+  source = std::move(source_);
+  index = 0;
+}
+
+Token Lexer::lex(){
+  Token token;
   while(index<(int)source.size()){
     while(std::isspace(source[index])) index++;
     if(index>=(int)source.size()) break;
     switch(source[index]){
       case '=':{
-                 tokens.push_back({.type = TokenType::EQUAL,.lexeme = "="});
+                 token = {.type = TokenType::EQUAL,.lexeme = "="};
                  index++;
-                 break;
+                 return token;
                }
       case '!':{
                  index++;
                  if(source[index] == '='){
-                   tokens.push_back({.type = TokenType::NOT_EQUAL,.lexeme = "!="});
+                   token = {.type = TokenType::NOT_EQUAL,.lexeme = "!="};
                    index++;
                  }
                  else{
                    throw std::invalid_argument("Syntax error expected = in "+index);
                  }
-                 break;
+                 return token;
                }
       case '<':{
                  if(index+1<(int)source.size() && source[index+1] == '='){
-                   tokens.push_back({.type = TokenType::LESS_EQUAL, .lexeme = "<="});
+                   token = {.type = TokenType::LESS_EQUAL, .lexeme = "<="};
                    index+=2;
                  }
                  else{
-                   tokens.push_back({.type= TokenType::LESS, .lexeme = "<"});
+                   token = {.type= TokenType::LESS, .lexeme = "<"};
                    index++;
                  }
-                 break;
+                 return token;
                }
       case '>':{
                  if(index+1<(int)source.size() && source[index+1] == '='){
-                   tokens.push_back({.type = TokenType::GREATER_EQUAL, .lexeme = ">="});
+                   token ={.type = TokenType::GREATER_EQUAL, .lexeme = ">="};
                    index+=2;
                  }
                  else{
-                   tokens.push_back({.type= TokenType::GREATER, .lexeme = ">"});
+                   token = {.type= TokenType::GREATER, .lexeme = ">"};
                    index++;
                  }
-                 break;
+                 return token ;
                }
       case '*':{
-                 tokens.push_back({.type = TokenType::STAR,.lexeme = "*"});
+                 token = {.type = TokenType::STAR,.lexeme = "*"};
                  index++;
-                 break;
+                 return token;
                }
       case ',':{
-                 tokens.push_back({.type=TokenType::COMMA,.lexeme = ","});
+                 token = {.type=TokenType::COMMA,.lexeme = ","};
                  index++;
-                 break;
+                 return token;
                }
       case '(':{
-                 tokens.push_back({.type=TokenType::LEFT_PAREN,.lexeme = "("});
+                 token = {.type=TokenType::LEFT_PAREN,.lexeme = "("};
                  index++;
-                 break;
+                 return token;
                }
 
       case ')':{
-                 tokens.push_back({.type=TokenType::RIGHT_PAREN,.lexeme = ")"});
+                 token = {.type=TokenType::RIGHT_PAREN,.lexeme = ")"};
                  index++;
-                 break;
+                 return token;
                }
 
       case ';':{
-                 tokens.push_back({.type=TokenType::SEMICOLON,.lexeme = ":"});
+                 token = {.type=TokenType::SEMICOLON,.lexeme = ":"};
                  index++;
-                 break;
+                 return token;
                }
       default:{
                 if(std::isdigit(source[index])){
@@ -80,7 +84,8 @@ std::vector<Token> Lexer::lex(std::string source){
                     value += source[index]-'0';
                     index++;
                   }
-                  tokens.push_back({.type=TokenType::INTEGER,.lexeme = std::to_string(value)});
+                  token = {.type=TokenType::INTEGER,.lexeme = std::to_string(value)};
+                  return token;
                 }
                 else if(std::isalnum(source[index])){
                   std::string value = "";
@@ -92,14 +97,23 @@ std::vector<Token> Lexer::lex(std::string source){
                         [](unsigned char c){return std::tolower(c);});
                   auto it = keywords.find(value);
                   if(it != keywords.end()){
-                    tokens.push_back({.type = it->second,.lexeme = it->first});
+                    token= {.type = it->second,.lexeme = it->first};
+                    return token;
                   }
-                  else tokens.push_back({.type =TokenType::IDENTIFIER,.lexeme = value});
+                  else {
+                    token = {.type =TokenType::IDENTIFIER,.lexeme = value};
+                    return token;
+                  }
+                }
+                else{
+                  token = {.type = TokenType::INVALID,.lexeme ="INVALID"};
+                  return token;
                 }
               }
     }
   }
-  return tokens;
+  token = {.type = TokenType::INVALID,.lexeme ="INVALID"};
+  return token;
 }
 
 std::string Lexer::to_string(Token token){
