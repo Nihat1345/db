@@ -16,7 +16,7 @@ void Parser::advance(){
 }
 
 
-void Parser::print_ast(const Statement* stmt, const Expression* expr = nullptr, int depth = 0){
+void Parser::print_ast(const Statement* stmt, const Expression* expr , int depth ){
     std::string indent(depth * 2, ' ');
 
     if(stmt){
@@ -93,6 +93,7 @@ std::unique_ptr<Statement> Parser::select_statement(){
 }
 std::unique_ptr<Statement> Parser::insert_statement(){
   auto node = std::make_unique<Insert_Statement>();
+  std::cout << "INSERT recognized\n";
   if(!match(TokenType::INTO)){
     throw std::runtime_error("Expected trailing into after insert");
   }

@@ -14,8 +14,9 @@ std::shared_ptr<Record> Buffer_Pool::get_record(std::shared_ptr<Record> record){
 }
 
 void Buffer_Pool::assign(std::shared_ptr<Buffer> buffer, std::unique_ptr<Block> block){
+  int id = block->id();
   buffer->assign(std::move(block));
-  buffer_[block->id()] = std::move(buffer);
+  buffer_[id] = std::move(buffer);
 }
 void Buffer_Pool::evict(std::shared_ptr<Buffer> buffer){
   if(buffer->dirty()) buffer->flush();
@@ -70,7 +71,7 @@ void Buffer_Pool::flush(int block_id){
 
 
 std::shared_ptr<Buffer> Buffer_Pool::read(int block_id){
-  return std::move(buffer_[block_id]);
+  return buffer_[block_id];
 }
 
 

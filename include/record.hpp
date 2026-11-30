@@ -23,10 +23,15 @@ class Record{
     std::vector<std::unique_ptr<Field>> fields;
     size_t size_ = 0;
   public:
-    Record(Rid id,std::string table_name,int block_id, std::shared_ptr<Schema> schema);
+    Record(
+        Rid id,
+        std::string table_name,
+        int block_id, 
+        std::shared_ptr<Schema> schema
+        );
     Rid id();
     int block_id();
-    void insert_into(std::string field_name,std::variant<int,std::string> value);
+    void insert_into(std::string field_name,std::variant<std::string,int> value);
     void delete_value(std::string field_name);
     size_t offset(std::string field_name);
     size_t size();

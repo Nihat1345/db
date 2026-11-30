@@ -3,13 +3,16 @@
 #include <unordered_map>
 #include <memory>
 #include "schema.hpp"
+#include "record.hpp"
 
 struct MetaData{
     std::string table_name;
     std::string file_name;
-    std::shared_ptr<Schema> schema;
+    std::shared_ptr<Schema> schema_;
     int first_block_id; 
     int last_block_id; 
+    Rid next_rid = 0;
+    size_t record_count = 0;
 };
 
 class Catalog {
@@ -20,6 +23,8 @@ class Catalog {
     Catalog() = default;
     void create_table(const std::string& name, const std::string& file, std::shared_ptr<Schema> schema, int start_block);
     std::shared_ptr<MetaData> get_table(const std::string& name);
+    std::shared_ptr<Schema> schema(std::string table_name);
+    Rid allocate_rid(const std::string& table_name);
 };
 
 

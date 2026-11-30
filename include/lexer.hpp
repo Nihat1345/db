@@ -34,6 +34,9 @@ enum class TokenType {
 
 static const std::unordered_map<std::string,TokenType> keywords = {
   {"select", TokenType::SELECT},
+  {"insert", TokenType::INSERT},
+  {"into",   TokenType::INTO},
+  {"values", TokenType::VALUES},
   {"from", TokenType::FROM},
   {"where", TokenType::WHERE},
   {"and", TokenType::AND},

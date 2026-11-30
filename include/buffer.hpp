@@ -1,5 +1,6 @@
 #pragma once
 #include "fwd.hpp"
+#include <cassert>
 #include <string>
 #include <vector>
 #include <map>
@@ -8,7 +9,7 @@
 
 
 
-typedef std::vector<std::variant<int,std::string>> Tuple;
+typedef std::vector<std::variant<std::string,int>> Tuple;
 
 struct Row{
   Rid id;
@@ -29,7 +30,7 @@ class Buffer{
     void unpin();
     bool pinned();
     bool dirty();
-    std::unique_ptr<Block> flush();
+    void flush();
     void assign(std::unique_ptr<Block> block);
     std::vector<char> content();
     void print_content();

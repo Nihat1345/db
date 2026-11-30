@@ -1,10 +1,9 @@
 #include "seqscan.hpp"
 
-
-
-SeqScan::SeqScan(std::shared_ptr<MetaData> metadata,std::unique_ptr<Buffer_Pool>pool){
-  metadata_ = std::move(metadata);
-  pool_ = std::move(pool);
+SeqScan::SeqScan(std::shared_ptr<MetaData> metadata,std::shared_ptr<Buffer_Pool>pool){
+  assert(pool != nullptr);
+  metadata_ = metadata;
+  pool_ = pool;
 }
 void SeqScan::init(){
   current_block_id = metadata_->first_block_id;
@@ -15,15 +14,22 @@ bool SeqScan::next(std::shared_ptr<Row>row){
   if(!row){
     throw std::runtime_error("Scan received a null row");
   }
+  if(!metadata_){
+    throw std::runtime_error("No metadata");
+  }
   while(current_block_id<= metadata_->last_block_id){
     if(!buffer){
       buffer = pool_->read(current_block_id);
-      current_rid = buffer->first(metadata_->schema)->id;
+      current_rid = buffer->first(metadata_->schema_)->id;
     }
-    if(current_rid){
-      row->id = current_rid;
-      row->tuple = buffer->read_tuple(current_rid,metadata_->schema);
-      current_rid = buffer->next(current_rid,metadata_->schema)->id;
+    if(current_rid.has_value()){
+      row->id = current_rid.value();
+      row->tuple = buffer->read_tuple(current_rid.value(),metadata_->schema_);
+      auto next_rid = buffer->next(current_rid.value(),metadata_->schema_)->id;
+      if(next_rid){
+        current_rid = next_rid;
+      }
+      else current_rid = std::nullopt;
       return true;
     }
     buffer.reset();

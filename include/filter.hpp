@@ -2,37 +2,21 @@
 #include "abstract_operator.hpp"
 #include "schema.hpp"
 #include "buffer.hpp"
+#include "ast.hpp"
 #include <memory>
-
-
-enum class Operator{
-  EQ,
-  NE,
-  LT,
-  GT,
-  LE,
-  GE
-};
-
-
-struct Condition{
-  std::string field;
-  Operator op;
-  std::variant<int,std::string> value;
-};
 
 class Filter: public Abstract_Operator{
   private:
     std::unique_ptr<Abstract_Operator> child_;
     std::shared_ptr<Schema> schema_;
-    Condition condition_;
-    size_t column_index;
-    bool evaluate(std::shared_ptr<Row> row);
+    std::unique_ptr<Expression> condition_;
+    bool evaluate(const Expression* expr,Row& row);
+    int column_index;
   public:
     Filter(
         std::unique_ptr<Abstract_Operator> child,
         std::shared_ptr<Schema> schema,
-        Condition condition
+        std::unique_ptr<Expression> condition
         );
     void init() override;
     bool next(std::shared_ptr<Row> row) override;

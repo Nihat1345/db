@@ -1,0 +1,74 @@
+#include "planner.hpp"
+
+std::unique_ptr<Abstract_Operator> Planner::plan(
+    Statement& statement,
+    std::shared_ptr<Catalog> catalog,
+    std::shared_ptr<Buffer_Pool> pool
+    ){
+  if(auto select = dynamic_cast<Select_Statement*>(&statement)){
+    auto metadata = catalog->get_table(select->table);
+    if(!metadata){
+      throw std::runtime_error("Invalid table name table does not exist.");
+    }
+    std::unique_ptr<Abstract_Operator> root = std::make_unique<SeqScan>(
+        metadata,
+        std::move(pool));
+
+    if(select->where){
+      root = std::make_unique<Filter>(
+          std::move(root),
+          metadata->schema_,
+          std::move(select->where)
+          );
+    }
+    if(!select->select_all){
+      root = std::make_unique<Projection>(
+          std::move(root),
+          metadata->schema_,
+          select->columns
+          );
+    }
+    return root;
+  }
+  else if(auto insert = dynamic_cast<Insert_Statement*>(&statement)){
+    auto metadata = catalog->get_table(insert->table);
+    if(!metadata){
+      throw std::runtime_error("Table does not exist");
+    }
+    Rid rid = catalog->allocate_rid(insert->table);
+    auto record = std::make_shared<Record>(
+        rid,
+        metadata->file_name,
+        metadata->last_block_id,
+        metadata->schema_
+        );
+    if(insert->columns.size() == 0){
+      int index =0;
+      for(const auto& [value,type]: metadata->schema_->fields()){
+        if((type == Field_type::INT && std::holds_alternative<int>(insert->values[index])) || 
+            (type == Field_type::VARCHAR && std::holds_alternative<std::string>(insert->values[index]))
+            ){
+          record->insert_into(value, insert->values[index]);
+        }
+        else{
+          throw std::runtime_error("Mismatched type and field");
+        }
+        index++;
+      }
+    }
+    else if(insert->columns.size() != insert->values.size()){
+      throw std::runtime_error("Mismatched number of values");
+    }
+    else{
+      for(size_t i = 0; i<insert->columns.size(); i++){
+        record->insert_into(insert->columns[i],insert->values[i]);
+      }
+    }
+    pool->add_record(record);
+    pool->flush(record->block_id());
+    metadata->record_count++;
+    return nullptr;
+  }
+  return nullptr;
+  // throw std::runtime_error("Invalid statement");
+}

@@ -17,7 +17,7 @@ int Record::block_id(){
 Rid Record::id(){
   return id_;
 }
-void Record::insert_into(std::string field_name,std::variant<int,std::string> value){
+void Record::insert_into(std::string field_name,std::variant<std::string,int> value){
   Field_type ftype = schema_->type(field_name);
   if((ftype == Field_type::INT && std::holds_alternative<std::string>(value)) || (ftype == Field_type::VARCHAR && std::holds_alternative<int>(value))){
     std::cerr<<Field::field_to_str(schema_->type(field_name))<<" has value "<<std::get<std::string>(value)<<std::endl;
@@ -25,7 +25,12 @@ void Record::insert_into(std::string field_name,std::variant<int,std::string> va
     std::exit(1);
   }
   auto field = std::make_unique<Field>(field_name,ftype);
-  field->set_value(value);
+  if(field->type() == Field_type::VARCHAR){
+    field->set_value(std::get<std::string>(value));
+  }
+  else{
+    field->set_value(std::get<int>(value));
+  }
   if(field->type() == Field_type::VARCHAR){
     field->set_size(std::get<std::string>(field->value()).size());
   }
@@ -54,7 +59,6 @@ void Record::insert_into(std::string field_name,std::variant<int,std::string> va
     offset_[f->name()] = size_;
     f->set_range(size_,size_+field_size);
     size_+= field_size;
-
   }
 }
 

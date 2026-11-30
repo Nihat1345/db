@@ -37,7 +37,7 @@ std::shared_ptr<Record> Buffer::get_record(std::shared_ptr<Record> record){
   return nullptr;
 }
 
-std::unique_ptr<Block> Buffer::flush(){
+void  Buffer::flush(){
   for(const std::shared_ptr<Record>& record: records){
     size_t offset;
     if(slot_array.find(record->id()) != slot_array.end()){
@@ -58,12 +58,12 @@ std::unique_ptr<Block> Buffer::flush(){
       else set_string(std::get<std::string>(field->value()),offset+field->start());
     }
   }
+  assert(block_ != nullptr);
   std::ofstream file(block_->table_name(), std::ios::out| std::ios::binary);
   file.seekp(DEFAULT_BLOCK_SIZE*block_->id(),std::ios::beg);
   file.write(data.data(),data.size());
   is_dirty = false;
   file.close();
-  return std::move(block_);
 }
 std::vector<char> Buffer::content(){
   return data;
