@@ -65,6 +65,14 @@ std::unique_ptr<Statement> Parser::statement(){
     advance();
     return insert_statement();
   }
+  else if(match(TokenType::DELETE)){
+    advance();
+    return delete_statement();
+  }
+  else if(match(TokenType::UPDATE)){
+    advance();
+    return update_statement();
+  }
   else{
     throw std::runtime_error("statement():Invalid statement");
   }
@@ -74,6 +82,28 @@ std::unique_ptr<Statement> Parser::select_statement(){
   select_list(*node);
   if(!match(TokenType::FROM)){
     throw std::runtime_error("Expected from clause");
+  }
+  advance();
+  if(!match(TokenType::IDENTIFIER)){
+    std::cout<<current_token.lexeme<<std::endl;
+    throw std::runtime_error("Expected table name");
+  }
+  node->table = current_token.lexeme;
+  advance();
+  if(match(TokenType::WHERE)){
+    advance();
+    node->where = where_clause();
+  }
+  if(!match(TokenType::SEMICOLON)){
+    throw std::runtime_error("Missing semicolon");
+  }
+  advance();
+  return node;
+}
+std::unique_ptr<Statement> Parser::delete_statement(){
+  auto node = std::make_unique<Delete_Statement>();
+  if(!match(TokenType::FROM)){
+    throw std::runtime_error("Expected from keyword after delete statement");
   }
   advance();
   if(!match(TokenType::IDENTIFIER)){
@@ -93,12 +123,12 @@ std::unique_ptr<Statement> Parser::select_statement(){
 }
 std::unique_ptr<Statement> Parser::insert_statement(){
   auto node = std::make_unique<Insert_Statement>();
-  std::cout << "INSERT recognized\n";
   if(!match(TokenType::INTO)){
     throw std::runtime_error("Expected trailing into after insert");
   }
   advance();
   if(!match(TokenType::IDENTIFIER)){
+    std::cerr<<current_token.lexeme<<std::endl;
     throw std::runtime_error("Expected table name");
   }
   node->table = current_token.lexeme;
@@ -132,6 +162,38 @@ std::unique_ptr<Statement> Parser::insert_statement(){
   }
   return node;
 }
+
+std::unique_ptr<Statement> Parser::update_statement(){
+  auto node = std::make_unique<Update_Statement>();
+  if(!match(TokenType::IDENTIFIER)){
+    throw std::runtime_error("Expected a table name");
+  }
+  node->table = current_token.lexeme;
+  advance();
+  if(!match(TokenType::SET)){
+    throw std::runtime_error("Expected SET keyword after table name");
+  }
+  advance();
+  auto [column,value] = assignment();
+  node->columns.push_back(column);
+  node->values.push_back(value);
+  while(match(TokenType::COMMA)){
+    advance();
+    auto [rcolumn,rvalue] = assignment();
+    node->columns.push_back(rcolumn);
+    node->values.push_back(rvalue);
+  }
+  if(match(TokenType::WHERE)){
+    advance();
+    where_clause();
+  }
+  if(!match(TokenType::SEMICOLON)){
+    throw std::runtime_error("Missing semicolon");
+  }
+  return node;
+}
+
+
 void Parser::select_list(Select_Statement &node){
   if(match(TokenType::STAR)){
     node.select_all = true;
@@ -220,7 +282,7 @@ std::unique_ptr<Expression> Parser::comparison(){
   return node;
 }
 std::variant<std::string,int> Parser::value(){
-  if(match(TokenType::IDENTIFIER)){
+  if(match(TokenType::STRING)){
     std::string val = current_token.lexeme;
     advance();
     return val;
@@ -231,6 +293,20 @@ std::variant<std::string,int> Parser::value(){
     return val;
   }
   else throw std::runtime_error("Invalid value");
+}
+
+std::pair<std::string,std::variant<std::string,int>> Parser::assignment(){
+  if(!match(TokenType::IDENTIFIER)){
+    throw std::runtime_error("Expected a column name");
+  }
+  std::string name = current_token.lexeme;
+  advance();
+  if(!match(TokenType::EQUAL)){
+    throw std::runtime_error("Missing assingment operator");
+  }
+  advance();
+  std::variant<std::string,int> v = value();
+  return {name,v};
 }
 Comparator Parser::comparator(){
   if(match(TokenType::EQUAL)){
@@ -259,3 +335,4 @@ Comparator Parser::comparator(){
   }
   else throw std::runtime_error("Expected a comparator");
 }
+

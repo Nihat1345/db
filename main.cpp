@@ -11,6 +11,7 @@
 #include "parser.hpp"
 #include "lexer.hpp"
 #include "planner.hpp"
+#include "print_table.hpp"
 
 int main(void){
   int block_id =0;
@@ -22,35 +23,46 @@ int main(void){
   schema->add_field("age", Field_type::INT);
   schema->add_field("salary",Field_type::INT);
   std::string table_name = "student";
-  catalog->create_table(table_name,"Student.db",schema,block_id);
+  catalog->create_table(table_name,"student.db",schema,block_id);
   std::shared_ptr<MetaData> meta = catalog->get_table("student");
   std::string source;
-  while(true){
-    std::cout<<"sql> ";
-    std::getline(std::cin,source);
-    if(source == "exit") break;
-    std::unique_ptr<Lexer> lexer =std::make_unique<Lexer>(source);
-    std::unique_ptr<Parser> parser = std::make_unique<Parser>(std::move(lexer));
-    auto ast = parser->program();
-    Planner planner;
-    std::unique_ptr<Abstract_Operator> root = planner.plan(
-        *ast,
-        catalog,
-        pool
-        );
-    if(root){
-      auto row = std::make_shared<Row>();
-      root->init();
-      while(root->next(row)){
-        for(const auto& value: row->tuple){
-          std::visit([](const auto& v){
-              std::cout<<v<<' ';
-              },value);
-        }
-        std::cout<<'\n';
+  while (true) {
+    std::cout << "sql> ";
+    std::getline(std::cin, source);
+    if (source == "exit") break;
+    try {
+      auto lexer = std::make_unique<Lexer>(source);
+      auto parser = std::make_unique<Parser>(std::move(lexer));
+      auto ast = parser->program();
+      Planner planner;
+      auto root = planner.plan(*ast, catalog, pool);
+      if (root) {
+          auto* select = dynamic_cast<Select_Statement*>(ast.get());
+          auto metadata = catalog->get_table(select->table);
+          std::vector<std::string> columns;
+          if (select->select_all) {
+            for (const auto& [name, type] : metadata->schema_->fields()) {
+              columns.push_back(name);
+            }
+          } else {
+            columns = select->columns;
+          }
+          auto row = std::make_shared<Row>();
+          std::vector<Tuple> rows;
+          root->init();
+          while (root->next(row)) {
+            rows.push_back(row->tuple);
+          }
+          root->close();
+          print_table(columns, rows);
+          std::cout << rows.size() << " rows returned.\n";
+      } else {
+          std::cout << "Statement executed successfully\n";
       }
     }
-    else std::cout<<"Statement executed successfully"<<std::endl;
+    catch (const std::exception& e) {
+      std::cerr << "Error: " << e.what() << '\n';
+    }
   }
   return 0;
 }

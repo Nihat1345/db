@@ -11,6 +11,7 @@ class Parser{
     Token current_token;
     std::unique_ptr<Lexer> lexer_;
     bool match(TokenType type);
+    std::pair<std::string,std::variant<std::string,int>> assignment();
     void advance();
   public:
     Parser(std::unique_ptr<Lexer> lexer);
@@ -18,6 +19,8 @@ class Parser{
     std::unique_ptr<Statement> statement();
     std::unique_ptr<Statement> select_statement();
     std::unique_ptr<Statement> insert_statement();
+    std::unique_ptr<Statement> delete_statement();
+    std::unique_ptr<Statement> update_statement();
     void select_list(Select_Statement& node);
     std::vector<std::string> column_list();
     std::vector<std::variant<std::string,int>> value_list();

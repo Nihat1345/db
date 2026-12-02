@@ -49,5 +49,17 @@ struct Insert_Statement: Statement{
   std::vector<std::string> columns;
   std::string table;
   std::vector<std::variant<std::string,int>> values;
-
 };
+
+struct Delete_Statement: Statement{
+   std::string table;
+   std::unique_ptr<Expression> where;
+};
+
+struct Update_Statement: Statement{
+  std::string table;
+  std::vector<std::string> columns;
+  std::vector<std::variant<std::string,int>> values;
+  std::unique_ptr<Expression> where;
+};
+

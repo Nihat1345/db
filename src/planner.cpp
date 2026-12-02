@@ -12,7 +12,8 @@ std::unique_ptr<Abstract_Operator> Planner::plan(
     }
     std::unique_ptr<Abstract_Operator> root = std::make_unique<SeqScan>(
         metadata,
-        std::move(pool));
+        pool
+        );
 
     if(select->where){
       root = std::make_unique<Filter>(
@@ -69,6 +70,63 @@ std::unique_ptr<Abstract_Operator> Planner::plan(
     metadata->record_count++;
     return nullptr;
   }
+  else if(auto del = dynamic_cast<Delete_Statement*>(&statement)){
+    auto metadata = catalog->get_table(del->table);
+    if(!metadata){
+      throw std::runtime_error("Missing metadata");
+    }
+    std::unique_ptr<Abstract_Operator> root = std::make_unique<SeqScan>(
+        metadata,
+        pool
+        );
+    if(del->where){
+      root = std::make_unique<Filter>(
+          std::move(root),
+          metadata->schema_,
+          std::move(del->where)
+          );
+    }
+    root->init();
+    auto row = std::make_shared<Row>();
+    std::vector<std::pair<Rid,int>> deleted_records;
+    while(root->next(row)){
+      deleted_records.push_back({row->id,row->block_id});
+    }
+    root->close();
+    for(const auto& record: deleted_records){
+      pool->delete_record(record.first,record.second,del->table);
+    }
+    metadata->record_count-=deleted_records.size();
+    std::cout<<deleted_records.size()<< " rows affected."<<std::endl;
+    return nullptr;
+  }
+  else if(auto update = dynamic_cast<Update_Statement*>(&statement)){
+    auto metadata = catalog->get_table(update->table);
+    if(!metadata){
+      throw std::runtime_error("Table does not exist");
+    }
+    std::unique_ptr<Abstract_Operator> root = std::make_unique<SeqScan>(
+        metadata,
+        pool
+        );
+    if(update->where){
+      root = std::make_unique<Filter>(
+          std::move(root),
+          metadata->schema_,
+          std::move(update->where)
+          );
+    }
+    root->init();
+    auto row = std::make_shared<Row>();
+    int count= 0;
+    while(root->next(row)){
+      for(int index = 0; index<(int)update->columns.size(); index++){
+      pool->update_record(row->id,row->block_id,update->table,update->columns[index],metadata->schema_,update->values[index]);
+      }
+      count++;
+    }
+    std::cout<<count<<" rows affected."<<std::endl;
+    return nullptr;
+  }
   return nullptr;
-  // throw std::runtime_error("Invalid statement");
 }

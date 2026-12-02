@@ -26,6 +26,15 @@ class Buffer_Pool{
     std::shared_ptr<Buffer> read(int block_id);
     size_t size();
     void add_record(std::shared_ptr<Record> record);
+    void delete_record(Rid id, int block_id, std::string table_name);
+    void update_record(
+        Rid id,
+        int block_id,
+        std::string table_name,
+        std::string field_name,
+        std::shared_ptr<Schema> schema,
+        std::variant<std::string,int> value
+        );
     std::shared_ptr<Record> get_record(std::shared_ptr<Record> record);
     void flush(int block_id);
     std::shared_ptr<Buffer> buffer(int id){return buffer_[id];}

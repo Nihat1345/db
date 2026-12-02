@@ -80,3 +80,29 @@ void Buffer_Pool::add_record(std::shared_ptr<Record> record){
   add(std::move(block));
   buffer_[record->block_id()]->add_record(std::move(record));
 }
+
+void Buffer_Pool::delete_record(Rid id,int block_id,std::string table_name){
+  table_name+=".db";
+  std::unique_ptr<Block> block = std::make_unique<Block>(
+      table_name,
+      block_id
+      );
+  add(std::move(block));
+  buffer_[block_id]->remove_record(id);
+}
+
+void Buffer_Pool::update_record(
+    Rid id, 
+    int block_id,
+    std::string table_name,
+    std::string field_name,
+    std::shared_ptr<Schema> schema,
+    std::variant<std::string,int> value
+    ){
+  table_name+=".db";
+  if(buffer_.find(block_id) == buffer_.end()){
+    auto block = std::make_unique<Block>(table_name,block_id);
+    add(std::move(block));
+  }
+  buffer_[block_id]->update_value(id,schema,field_name,value);
+}

@@ -76,6 +76,16 @@ Token Lexer::lex(){
                  index++;
                  return token;
                }
+      case '\'':{
+                  std::string value = "";
+                  index++;
+                  while(source[index] != '\''){
+                    value+=source[index++];
+                  }
+                  index++;
+                  token = {.type = TokenType::STRING, .lexeme = value};
+                  return token;
+                }
       default:{
                 if(std::isdigit(source[index])){
                   int value = 0;

@@ -13,6 +13,7 @@ typedef std::vector<std::variant<std::string,int>> Tuple;
 
 struct Row{
   Rid id;
+  int block_id;
   Tuple tuple;
 };
 
@@ -49,4 +50,9 @@ class Buffer{
     std::optional<Row> next(Rid after,std::shared_ptr<Schema> schema);
     Tuple read_tuple(Rid id, std::shared_ptr<Schema> schema);
     int id(){ return block_->id();}
+    void update_value(
+        Rid id,
+        std::shared_ptr<Schema> schema,
+        std::string field_name,
+        std::variant<std::string,int> value);
 };

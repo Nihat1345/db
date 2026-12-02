@@ -24,6 +24,7 @@ bool SeqScan::next(std::shared_ptr<Row>row){
     }
     if(current_rid.has_value()){
       row->id = current_rid.value();
+      row->block_id = current_block_id;
       row->tuple = buffer->read_tuple(current_rid.value(),metadata_->schema_);
       auto next_rid = buffer->next(current_rid.value(),metadata_->schema_)->id;
       if(next_rid){

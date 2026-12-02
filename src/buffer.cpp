@@ -211,6 +211,7 @@ void Buffer::remove_record(Rid id){
       });
 }
 
+
 std::unique_ptr<Block> Buffer::block(){
   return std::move(block_);
 }
@@ -227,6 +228,7 @@ void Buffer::clear(){
 
 std::optional<Row> Buffer::first(std::shared_ptr<Schema> schema){
   if(slot_array.empty()){
+    std::cerr<<"Table is empty"<<std::endl;
     return std::nullopt;
   }
   Row row;
@@ -259,5 +261,43 @@ Tuple Buffer::read_tuple(Rid id, std::shared_ptr<Schema> schema){
     }
   }
   return t;
+}
+
+void Buffer::update_value(
+    Rid id,
+    std::shared_ptr<Schema> schema,
+    std::string field_name,
+    std::variant<std::string, int> value
+) {
+    size_t pos = record_offset(id);
+    for (const auto& [name, type] : schema->fields()) {
+      if (name == field_name) {
+        if (type == Field_type::INT) {
+          if (!std::holds_alternative<int>(value))
+            throw std::invalid_argument("Incorrect field type");
+
+          set_int(std::get<int>(value), pos);
+          } else {
+            if (!std::holds_alternative<std::string>(value))
+              throw std::invalid_argument("Incorrect type");
+
+            const auto& new_value = std::get<std::string>(value);
+            std::string old_value = get_string(pos);
+
+            if (new_value.size() > old_value.size())
+              throw std::runtime_error("New VARCHAR value is too large");
+            set_string(new_value, pos);
+          }
+          is_dirty = true;
+          return;
+      }
+      if (type == Field_type::INT) {
+          pos += sizeof(int) + 1;
+      } else {
+          std::string str = get_string(pos);
+          pos += str.size() + 2;
+      }
+    }
+  throw std::runtime_error("Field does not exist");
 }
 

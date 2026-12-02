@@ -9,7 +9,6 @@ void Catalog::create_table(const std::string& name, const std::string& file, std
   meta->schema_ = schema;
   meta->first_block_id = start_block;
   meta->last_block_id = start_block;
-
   tables_[name] = std::move(meta);
 }
 

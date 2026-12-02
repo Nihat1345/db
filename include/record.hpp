@@ -37,5 +37,6 @@ class Record{
     size_t size();
     std::vector<std::unique_ptr<Field>> field_array();
     std::string table_name();
+    void update_field(std::string field_name,std::variant<std::string,int> value);
     friend class Buffer;
 };
