@@ -70,8 +70,14 @@ void Buffer_Pool::flush(int block_id){
 }
 
 
-std::shared_ptr<Buffer> Buffer_Pool::read(int block_id){
-  return buffer_[block_id];
+std::shared_ptr<Buffer> Buffer_Pool::read(std::string file_name,int block_id) {
+  auto it = buffer_.find(block_id);
+  if (it != buffer_.end()) {
+    return it->second;
+  }
+  auto block = std::make_unique<Block>(file_name, block_id);
+  add(std::move(block));
+  return buffer_.at(block_id);
 }
 
 

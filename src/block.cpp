@@ -1,17 +1,17 @@
 #include "block.hpp"
 
-Block::Block(std::string table_name){
-  file_name_ = table_name;
+Block::Block(std::string file_name){
+  file_name_ = file_name;
   file_size_ = std::filesystem::file_size(file_name_);
   Block::append();
   block_size_ = DEFAULT_BLOCK_SIZE;
   block_number_ = file_size_/block_size_;
   next_ = nullptr;
 }
-Block::Block(std::string table_name, size_t block_number){
+Block::Block(std::string file_name, size_t block_number){
   block_size_ = DEFAULT_BLOCK_SIZE;
   next_ = nullptr;
-  file_name_ = table_name;
+  file_name_ = file_name;
   block_number_ = block_number;
   file_size_ = std::filesystem::file_size(file_name_);
   while(file_size_<block_number_*block_size_){
@@ -23,6 +23,10 @@ size_t Block::id(void){
   return block_number_;
 }
 std::string Block::table_name(void){
+  return file_name_.substr(0,file_name_.size()-3);
+}
+
+std::string Block::file_name(){
   return file_name_;
 }
 

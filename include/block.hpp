@@ -18,12 +18,13 @@ class Block{
     std::unique_ptr<Block> next_;
     void append(void);
   public:
-    Block(std::string table_name);
-    Block(std::string table_name, size_t block_number); 
+    Block(std::string file_name);
+    Block(std::string file_name, size_t block_number); 
     void pin();
     void unpin();
     size_t id(void);
     std::string table_name(void);
+    std::string file_name();
     size_t file_size();
     bool is_pinned();
     std::unique_ptr<Block> next();

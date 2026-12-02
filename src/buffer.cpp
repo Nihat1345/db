@@ -1,7 +1,16 @@
 #include "buffer.hpp"
+#include <cstdint>
 #include <cstring>
 
-
+namespace {
+  constexpr uint32_t PAGE_MAGIC = 0x50414745;
+  struct PageHeader {
+    uint32_t magic;
+    uint32_t slot_count;
+    uint32_t remained_area;
+  };
+  constexpr size_t SLOT_SIZE = sizeof(uint64_t) + sizeof(uint32_t);
+}
 
 void Buffer::pin(){
   block_->pin();
@@ -13,13 +22,47 @@ bool Buffer::dirty(){
   return is_dirty;
 }
 
+
 void Buffer::assign(std::unique_ptr<Block> block){
   data.resize(DEFAULT_BLOCK_SIZE);
   block_ = std::move(block);
-  std::ifstream file(block_->table_name(),std::ios::in| std::ios::binary);
-  file.seekg(block_->id()*DEFAULT_BLOCK_SIZE,std::ios::beg);
-  file.read(data.data(),data.size());
+  std::ifstream file(block_->file_name(), std::ios::in | std::ios::binary);
+  if(!file.is_open())
+    throw std::runtime_error("Cannot open block file");
+  file.seekg(block_->id() * DEFAULT_BLOCK_SIZE, std::ios::beg);
+  file.read(data.data(), data.size());
+  if(!file)
+    throw std::runtime_error("Failed to read block");
   file.close();
+  PageHeader header;
+  std::memcpy(&header, data.data(), sizeof(header));
+  slot_array.clear();
+  if(header.magic == 0){
+    remained_area = DEFAULT_BLOCK_SIZE;
+    return;
+  }
+  if(header.magic != PAGE_MAGIC)
+    throw std::runtime_error("Invalid page format");
+  size_t directory_end =
+      sizeof(PageHeader) + header.slot_count * SLOT_SIZE;
+  if(directory_end > data.size() ||
+     header.remained_area > data.size() ||
+     header.remained_area < directory_end){
+    throw std::runtime_error("Corrupted page metadata");
+  }
+  size_t pos = sizeof(PageHeader);
+  for(uint32_t i = 0; i < header.slot_count; i++){
+    uint64_t rid;
+    uint32_t offset;
+    std::memcpy(&rid, data.data() + pos, sizeof(rid));
+    pos += sizeof(rid);
+    std::memcpy(&offset, data.data() + pos, sizeof(offset));
+    pos += sizeof(offset);
+    if(offset < header.remained_area || offset >= data.size())
+      throw std::runtime_error("Invalid slot offset");
+    slot_array[static_cast<Rid>(rid)] = offset;
+  }
+  remained_area = header.remained_area;
 }
 
 bool Buffer::pinned(){
@@ -37,31 +80,59 @@ std::shared_ptr<Record> Buffer::get_record(std::shared_ptr<Record> record){
   return nullptr;
 }
 
-void  Buffer::flush(){
+void Buffer::flush(){
   for(const std::shared_ptr<Record>& record: records){
     size_t offset;
-    if(slot_array.find(record->id()) != slot_array.end()){
-      offset = record_offset(record->id());
+    auto it = slot_array.find(record->id());
+    if(it != slot_array.end()){
+      offset = it->second;
     }
-    else {
-      offset = remained_area-record->size()-1;
+    else{
+      size_t new_offset = remained_area - record->size() - 1;
+
+      size_t directory_end =
+          sizeof(PageHeader) + (slot_array.size() + 1) * SLOT_SIZE;
+      if(new_offset < directory_end){
+        throw std::runtime_error("Page is full");
+      }
+      offset = new_offset;
+      slot_array[record->id()] = offset;
+      remained_area = offset;
     }
-    slot_array[record->id()]= offset;
-    remained_area-=record->size()+1;
     for(const std::unique_ptr<Field>& field: record->field_array()){
-      if(offset+field->start()>data.size()){
+      if(offset + field->start() > data.size()){
         std::cerr<<"Out of bounds"<<std::endl;
       }
-      if(std::holds_alternative<int>(field->value())){
+      if(std::holds_alternative<int>(field->value()))
         set_int(std::get<int>(field->value()),offset+field->start());
-      }
-      else set_string(std::get<std::string>(field->value()),offset+field->start());
+      else
+        set_string(std::get<std::string>(field->value()),offset+field->start());
     }
   }
+  PageHeader header{
+    PAGE_MAGIC,
+    static_cast<uint32_t>(slot_array.size()),
+    static_cast<uint32_t>(remained_area)
+  };
+  std::memcpy(data.data(), &header, sizeof(header));
+  size_t pos = sizeof(PageHeader);
+  for(const auto& [rid, offset] : slot_array){
+    uint64_t disk_rid = static_cast<uint64_t>(rid);
+    uint32_t disk_offset = static_cast<uint32_t>(offset);
+    std::memcpy(data.data() + pos, &disk_rid, sizeof(disk_rid));
+    pos += sizeof(disk_rid);
+    std::memcpy(data.data() + pos, &disk_offset, sizeof(disk_offset));
+    pos += sizeof(disk_offset);
+  }
   assert(block_ != nullptr);
-  std::ofstream file(block_->table_name(), std::ios::out| std::ios::binary);
-  file.seekp(DEFAULT_BLOCK_SIZE*block_->id(),std::ios::beg);
-  file.write(data.data(),data.size());
+  std::ofstream file(block_->file_name(), std::ios::in | std::ios::out | std::ios::binary);
+  if(!file.is_open())
+    throw std::runtime_error("Cannot open block file");
+  file.seekp(DEFAULT_BLOCK_SIZE * block_->id(), std::ios::beg);
+  file.write(data.data(), data.size());
+  if(!file)
+    throw std::runtime_error("Failed to write block");
+
   is_dirty = false;
   file.close();
 }
