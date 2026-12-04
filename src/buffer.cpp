@@ -3,7 +3,7 @@
 #include <cstring>
 
 namespace {
-  constexpr uint32_t PAGE_MAGIC = 0x50414745;
+  constexpr uint32_t PAGE_MAGIC = 0x80008135;
   struct PageHeader {
     uint32_t magic;
     uint32_t slot_count;
@@ -30,10 +30,13 @@ void Buffer::assign(std::unique_ptr<Block> block){
   if(!file.is_open())
     throw std::runtime_error("Cannot open block file");
   file.seekg(block_->id() * DEFAULT_BLOCK_SIZE, std::ios::beg);
+  data.assign(DEFAULT_BLOCK_SIZE,0);
   file.read(data.data(), data.size());
-  if(!file)
-    throw std::runtime_error("Failed to read block");
+  std::streamsize bytes_read = file.gcount();
   file.close();
+  if(bytes_read != 0 && bytes_read != DEFAULT_BLOCK_SIZE){
+    throw std::runtime_error("Incomplete page read");
+  }
   PageHeader header;
   std::memcpy(&header, data.data(), sizeof(header));
   slot_array.clear();

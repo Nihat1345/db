@@ -20,6 +20,9 @@ $(BUILD_DIR)/%.o: ./%.cpp
 	@mkdir -p $(dir $@)
 	@echo "Compiling $< -> $@"
 	$(CXX) $(CXXFLAGS) -c $< -o $@
+
+run:
+	./build/main
 clean:
 	@echo "Cleaning build directory..."
 	@rm -rf $(BUILD_DIR)

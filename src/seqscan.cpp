@@ -19,12 +19,14 @@ bool SeqScan::next(std::shared_ptr<Row>row){
   }
   while(current_block_id<= metadata_->last_block_id){
     if(!buffer){
-      buffer = pool_->read(metadata_->file_name,current_block_id);
+      BlockId* block = new BlockId(metadata_->file_name,current_block_id);
+      buffer = pool_->read(block);
       auto first_row = buffer->first(metadata_->schema_);
       if(first_row){
         current_rid = first_row->id;
       }
       else current_rid = std::nullopt;
+      delete block;
     }
     if(current_rid.has_value()){
       row->id = current_rid.value();

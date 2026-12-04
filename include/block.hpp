@@ -6,6 +6,12 @@
 #include <filesystem>
 
 
+
+struct BlockId{
+  std::string file_name;
+  size_t id;
+};
+
 static const long long DEFAULT_BLOCK_SIZE = 4096;
 
 class Block{
