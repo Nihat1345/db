@@ -1,17 +1,22 @@
 #pragma once
 #include <memory>
+#include <algorithm>
 #include <vector>
 #include "bplus_node.hpp"
-#include "block.hpp"
 
-class Bplus_Tree{
+class Tree{
   private:
-    static constexpr std::size_t MAX_KEYS = 3;
-    std::unique_ptr<Bplus_Node> root;
-    std::vector<BlockId> search(int key,Bplus_Node* node);
+    Node* root;
+    void split_child(Node* parent, int index, Node* child);
+    void insert_non_full(Node* node, Key key);
+    void borrow_from_prev(Node* node, int index);
+    void borrow_from_next(Node* node, int index);
+    void remove(Node* node, Key key);
+    void merge(Node* node ,int index);
   public:
-    Bplus_Tree();
-    std::vector<BlockId> search(int key) const;
-    void insert(int key, Rid rid);
-    std::vector<std::pair<int,Rid>> range(int low, int high) const;
+    Tree();
+    bool search(Key key);
+    void insert(Key key);
+    void remove(Key key);
+    std::vector<Key> range(Key lower, Key upper);
 };

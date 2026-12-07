@@ -4,11 +4,37 @@
 #include <memory>
 #include "record.hpp"
 
-struct Bplus_Node{
+
+static const int degree = 10;
+struct Key{
+  std::variant<std::string,int> value;
+  int block_id;
+  Rid record_id;
+  bool operator<(const Key& other) const{
+    return std::tie(value,block_id,record_id)<std::tie(other.value,other.block_id,other.record_id);
+  }
+  bool operator>(const Key& other)const{
+    return std::tie(value,block_id,record_id) >std::tie(other.value,other.block_id,other.record_id);
+  }
+  bool operator==(const Key& other)const{
+    return std::tie(value,block_id,record_id) == std::tie(other.value,other.block_id,other.record_id);
+  }
+
+  bool operator>=(const Key& other)const{
+    return std::tie(value,block_id,record_id)>= std::tie(other.value,other.block_id,other.record_id);
+  }
+  bool operator<=(const Key& other)const{
+    return std::tie(value,block_id,record_id)<=std::tie(other.value,other.block_id,other.record_id);
+  }
+};
+
+struct Node{
   bool is_leaf;
-  std::vector<int> keys;
-  std::vector<std::vector<Rid>> values;
-  std::vector<std::unique_ptr<Bplus_Node>> children;
-  Bplus_Node* next_leaf = nullptr;
-  explicit Bplus_Node(bool leaf):is_leaf(leaf){}
+  std::vector<Key> keys;
+  std::vector<Node*> children;
+  Node* next;
+  Node(bool leaf = false): is_leaf(leaf),next(nullptr){
+    keys.reserve(degree);
+    children.reserve(degree+1);
+  }
 };
