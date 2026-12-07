@@ -60,6 +60,23 @@ int main(void){
           rows.push_back(row->tuple);
         }
         root->close();
+        if(select->orderby != ""){
+          int index = 0;
+          for(const auto& column: columns){
+            if(select->orderby == column) break;
+            index++;
+          }
+          if(select->asc){
+            std::sort(rows.begin(),rows.end(),[&](const auto& a, const auto& b){
+                return a[index]<b[index];
+                });
+          }
+          else{
+            std::sort(rows.rbegin(),rows.rend(),[&](const auto& a, const auto& b){
+                return a[index]<b[index];
+                });
+          }
+        }
         print_table(columns, rows);
         std::cout << rows.size() << " rows returned.\n";
       } else {

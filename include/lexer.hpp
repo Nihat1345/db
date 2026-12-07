@@ -14,6 +14,10 @@ enum class TokenType {
     VALUES,
     DELETE,
     UPDATE,
+    ORDER,
+    BY,
+    ASC,
+    DESC,
     SET,
     AND,
     OR,
@@ -37,6 +41,10 @@ enum class TokenType {
 
 static const std::unordered_map<std::string,TokenType> keywords = {
   {"select", TokenType::SELECT},
+  {"order", TokenType::ORDER},
+  {"by", TokenType::BY},
+  {"asc", TokenType::ASC},
+  {"desc", TokenType::DESC},
   {"insert", TokenType::INSERT},
   {"into",   TokenType::INTO},
   {"values", TokenType::VALUES},

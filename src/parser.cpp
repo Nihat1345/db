@@ -94,6 +94,12 @@ std::unique_ptr<Statement> Parser::select_statement(){
     advance();
     node->where = where_clause();
   }
+  if(match(TokenType::ORDER)){
+    advance();
+    auto [column,dir]= order_clause();
+    node->orderby = column;
+    node->asc = dir;
+  }
   if(!match(TokenType::SEMICOLON)){
     throw std::runtime_error("Missing semicolon");
   }
@@ -295,6 +301,31 @@ std::variant<std::string,int> Parser::value(){
   else throw std::runtime_error("Invalid value");
 }
 
+std::unique_ptr<Statement> Parser::index_statement(){
+  if(!match(TokenType::INTO)){
+    throw std::runtime_error("Expecting a keyword into after index statement");
+  }
+  advance();
+  auto node = std::make_unique<Index_Statement>();
+  node->table = current_token.lexeme;
+  if(!match(TokenType::IDENTIFIER)){
+    throw std::runtime_error("Expecting a column for indexing.");
+  }
+  node->column = current_token.lexeme;
+  advance();
+  if(!match(TokenType::EQUAL)){
+    throw std::runtime_error("Expecting a equal after a attribute");
+  }
+  advance();
+  node->value = value();
+  if(!match(TokenType::SEMICOLON)){
+    throw std::runtime_error("Missing semicolon");
+  }
+  return node;
+}
+
+
+
 std::pair<std::string,std::variant<std::string,int>> Parser::assignment(){
   if(!match(TokenType::IDENTIFIER)){
     throw std::runtime_error("Expected a column name");
@@ -334,5 +365,29 @@ Comparator Parser::comparator(){
     return Comparator::GE;
   }
   else throw std::runtime_error("Expected a comparator");
+}
+std::pair<std::string,bool> Parser::order_clause(){
+  if(!match(TokenType::BY)){
+    throw std::runtime_error("Expected by after keyword order");
+  }
+  advance();
+  if(!match(TokenType::IDENTIFIER)){
+    throw std::runtime_error("Expected a attribute to sort");
+  }
+  std::string column = current_token.lexeme;
+  advance();
+  bool asc;
+  if(match(TokenType::DESC)){
+    asc = false;
+    advance();
+  }
+  else{
+    if(match(TokenType::ASC)){
+      asc = true;
+      advance();
+    }
+    asc =true;
+  }
+  return {column,asc};
 }
 

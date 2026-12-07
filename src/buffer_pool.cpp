@@ -76,8 +76,9 @@ std::shared_ptr<Buffer> Buffer_Pool::read(BlockId* block) {
     return it->second;
   }
   auto new_block = std::make_unique<Block>(block->file_name,block->id);
+  int block_id = new_block->id();
   add(std::move(new_block));
-  return buffer_.at(new_block->id());
+  return buffer_.at(block_id);
 }
 
 

@@ -40,8 +40,10 @@ struct Binary_Expression: Expression{
 
 struct Select_Statement: Statement{
   bool select_all = false;
-  std::vector<std::string> columns;
+  bool asc = true;
+  std::string orderby = "";
   std::string table;
+  std::vector<std::string> columns;
   std::unique_ptr<Expression> where;
 };
 
@@ -63,3 +65,8 @@ struct Update_Statement: Statement{
   std::unique_ptr<Expression> where;
 };
 
+struct Index_Statement: Statement{
+  std::string table;
+  std::string column;
+  std::variant<std::string,int> value;
+};
