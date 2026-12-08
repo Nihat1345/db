@@ -7,6 +7,8 @@
 #include <stdexcept>
 enum class TokenType {
     SELECT,
+    CREATE,
+    TABLE,
     FROM,
     WHERE,
     INSERT,
@@ -21,6 +23,8 @@ enum class TokenType {
     SET,
     AND,
     OR,
+    INT,
+    VARCHAR,
     IDENTIFIER,
     INTEGER,
     STRING,
@@ -41,12 +45,16 @@ enum class TokenType {
 
 static const std::unordered_map<std::string,TokenType> keywords = {
   {"select", TokenType::SELECT},
+  {"create", TokenType::CREATE},
+  {"table", TokenType::TABLE},
   {"order", TokenType::ORDER},
   {"by", TokenType::BY},
   {"asc", TokenType::ASC},
   {"desc", TokenType::DESC},
+  {"varchar", TokenType::VARCHAR},
   {"insert", TokenType::INSERT},
   {"into",   TokenType::INTO},
+  {"int",   TokenType::INT},
   {"values", TokenType::VALUES},
   {"delete", TokenType::DELETE},
   {"update", TokenType::UPDATE},
@@ -62,6 +70,7 @@ struct Token{
   std::string lexeme;
 };
 
+std::string to_string(Token token);
 class Lexer{
   private:
     std::string source;
@@ -69,5 +78,4 @@ class Lexer{
   public:
     Lexer(std::string source_);
     Token lex();
-    std::string to_string(Token token);
 };

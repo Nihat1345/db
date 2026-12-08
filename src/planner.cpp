@@ -121,12 +121,37 @@ std::unique_ptr<Abstract_Operator> Planner::plan(
     int count= 0;
     while(root->next(row)){
       for(int index = 0; index<(int)update->columns.size(); index++){
-      pool->update_record(row->id,row->block_id,update->table,update->columns[index],metadata->schema_,update->values[index]);
+        pool->update_record(row->id,row->block_id,update->table,update->columns[index],metadata->schema_,update->values[index]);
       }
       count++;
     }
     std::cout<<count<<" rows affected."<<std::endl;
     return nullptr;
+  }
+  else if(auto index = dynamic_cast<Index_Statement*>(&statement)){
+
+    auto metadata = catalog->get_table(index->table);
+    if(metadata == nullptr){
+      throw std::runtime_error("There is no metadata");
+    }
+    std::unique_ptr<Abstract_Operator> root = std::make_unique<IndexScan>(
+        metadata,
+        pool
+        );
+  }
+  else if(auto create = dynamic_cast<Create_Statement*>(&statement)){
+    if(catalog->get_table(create->table)){
+      throw std::runtime_error("Table already exist");
+    }
+    auto schema = std::make_shared<Schema>();
+    for(int pindex = 0;pindex<(int)create->columns.size(); pindex++){
+      if(create->types[pindex] == "int"){
+        schema->add_field(create->columns[pindex],Field_type::INT);
+      }
+      else schema->add_field(create->columns[pindex],Field_type::VARCHAR);
+    }
+    catalog->create_table(create->table,schema,0);
+    catalog->save("catalog.db");
   }
   return nullptr;
 }

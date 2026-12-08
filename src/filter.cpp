@@ -13,7 +13,7 @@ Filter::Filter(
 void Filter::init(){
   child_->init();
 }
-bool Filter::next(std::shared_ptr<Row> row){
+bool Filter::next(std::shared_ptr<Row>& row){
   while(child_->next(row)){
     if(evaluate(condition_.get(),*row)){
       return true;

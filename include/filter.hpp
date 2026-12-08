@@ -19,6 +19,6 @@ class Filter: public Abstract_Operator{
         std::unique_ptr<Expression> condition
         );
     void init() override;
-    bool next(std::shared_ptr<Row> row) override;
+    bool next(std::shared_ptr<Row>& row) override;
     void close() override;
 };

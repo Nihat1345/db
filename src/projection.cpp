@@ -25,7 +25,7 @@ Projection::Projection(
 void Projection::init(){
   child_->init();
 }
-bool Projection::next(std::shared_ptr<Row> row){
+bool Projection::next(std::shared_ptr<Row>& row){
   if(!child_->next(row)){
     return false;
   }

@@ -9,6 +9,11 @@ void Catalog::create_table(const std::string& name, std::shared_ptr<Schema> sche
   meta->schema_ = schema;
   meta->first_block_id = start_block;
   meta->last_block_id = start_block;
+  std::ofstream file(meta->file_name, std::ios::binary|std::ios::trunc);
+  if(!file.is_open()){
+    throw std::runtime_error("Error while creating database");
+  }
+  file.close();
   tables_[name] = std::move(meta);
 }
 
@@ -106,10 +111,14 @@ void Catalog::load(const std::string& file_name) {
       if (!file)
         throw std::runtime_error("Corrupted catalog schema.");
     }
-    create_table(table_name, schema, first_block_id);
-    auto metadata = get_table(table_name);
-    metadata->last_block_id = last_block_id;
-    metadata->next_rid = next_rid;
-    metadata->record_count = record_count;
+    auto meta = std::make_unique<MetaData>();
+    meta->table_name = table_name;
+    meta->file_name = filename;
+    meta->schema_ = schema;
+    meta->first_block_id = first_block_id;
+    meta->last_block_id = last_block_id;
+    meta->next_rid = next_rid;
+    meta->record_count = record_count;
+    tables_[table_name] = std::move(meta);
   }
 }

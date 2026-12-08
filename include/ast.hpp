@@ -66,7 +66,14 @@ struct Update_Statement: Statement{
 };
 
 struct Index_Statement: Statement{
+  std::string filter;
   std::string table;
   std::string column;
   std::variant<std::string,int> value;
+};
+
+struct Create_Statement: Statement{
+  std::string table;
+  std::vector<std::string> columns;
+  std::vector<std::string> types;
 };

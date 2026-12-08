@@ -1,4 +1,5 @@
 #include "lexer.hpp"
+#include <iostream>
 
 Lexer::Lexer(std::string source_){
   source = std::move(source_);
@@ -126,10 +127,13 @@ Token Lexer::lex(){
   return token;
 }
 
-std::string Lexer::to_string(Token token){
+std::string to_string(Token token){
   switch(token.type){
     case TokenType::SELECT: return "SELECT";
+    case TokenType::CREATE: return "CREATE";
     case TokenType::FROM: return "FROM";
+    case TokenType::TABLE: return "TABLE";
+    case TokenType::VARCHAR: return "VARCHAR";
     case TokenType::WHERE: return "WHERE";
     case TokenType::INSERT: return "INSERT";
     case TokenType::INTO: return "INTO";

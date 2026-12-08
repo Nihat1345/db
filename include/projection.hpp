@@ -15,6 +15,6 @@ class Projection: public Abstract_Operator{
         std::vector<std::string> fields
         );
     void init() override;
-    bool next(std::shared_ptr<Row> row) override;
+    bool next(std::shared_ptr<Row>& row) override;
     void close() override;
 };

@@ -10,7 +10,7 @@ void SeqScan::init(){
   current_rid = 0;
   buffer = nullptr;
 }
-bool SeqScan::next(std::shared_ptr<Row>row){
+bool SeqScan::next(std::shared_ptr<Row>&row){
   if(!row){
     throw std::runtime_error("Scan received a null row");
   }

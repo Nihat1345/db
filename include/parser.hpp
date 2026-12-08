@@ -22,6 +22,7 @@ class Parser{
     std::unique_ptr<Statement> delete_statement();
     std::unique_ptr<Statement> update_statement();
     std::unique_ptr<Statement> index_statement();
+    std::unique_ptr<Statement> create_statement();
     void select_list(Select_Statement& node);
     std::vector<std::string> column_list();
     std::vector<std::variant<std::string,int>> value_list();

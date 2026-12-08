@@ -73,6 +73,10 @@ std::unique_ptr<Statement> Parser::statement(){
     advance();
     return update_statement();
   }
+  else if(match(TokenType::CREATE)){
+    advance();
+    return create_statement();
+  }
   else{
     throw std::runtime_error("statement():Invalid statement");
   }
@@ -191,7 +195,7 @@ std::unique_ptr<Statement> Parser::update_statement(){
   }
   if(match(TokenType::WHERE)){
     advance();
-    where_clause();
+    node->where = where_clause();
   }
   if(!match(TokenType::SEMICOLON)){
     throw std::runtime_error("Missing semicolon");
@@ -324,6 +328,54 @@ std::unique_ptr<Statement> Parser::index_statement(){
   return node;
 }
 
+std::unique_ptr<Statement> Parser::create_statement(){
+  auto node = std::make_unique<Create_Statement>();
+  if(!match(TokenType::TABLE)){
+    throw std::runtime_error("Ambigous create type missing table or index keyword");
+  }
+  advance();
+  if(!match(TokenType::IDENTIFIER)){
+    throw std::runtime_error("Expected a table name");
+  }
+  node->table = current_token.lexeme;
+  advance();
+  if(!match(TokenType::LEFT_PAREN)){
+    throw std::runtime_error("Expected ( before identifiers");
+  }
+  advance();
+  if(!match(TokenType::IDENTIFIER)){
+    throw std::runtime_error("Expected a column name");
+  }
+  node->columns.push_back(current_token.lexeme);
+  advance();
+  if(!match(TokenType::VARCHAR) && !match(TokenType::INT)){
+    throw std::runtime_error("Invalid type");
+  }
+  node->types.push_back(current_token.lexeme);
+  advance();
+  while(match(TokenType::COMMA)){
+    advance();
+    if(!match(TokenType::IDENTIFIER)){
+      throw std::runtime_error("Expected a column name");
+    }
+    node->columns.push_back(current_token.lexeme);
+    advance();
+    if(!match(TokenType::VARCHAR) && !match(TokenType::INT)){
+      throw std::runtime_error("Invalid type");
+    }
+    node->types.push_back(current_token.lexeme);
+    advance();
+  }
+  if(!match(TokenType::RIGHT_PAREN)){
+    throw std::runtime_error("Mismatched paranthesis");
+  }
+  advance();
+  if(!match(TokenType::SEMICOLON)){
+    throw std::runtime_error("Missing semicolon");
+  }
+  return node;
+}
+
 
 
 std::pair<std::string,std::variant<std::string,int>> Parser::assignment(){
@@ -390,4 +442,3 @@ std::pair<std::string,bool> Parser::order_clause(){
   }
   return {column,asc};
 }
-

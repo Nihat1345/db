@@ -20,6 +20,6 @@ class SeqScan: public Abstract_Operator{
   public:
     SeqScan(std::shared_ptr<MetaData> metadata,std::shared_ptr<Buffer_Pool>pool);
     void init() override;
-    bool next(std::shared_ptr<Row>row) override;
+    bool next(std::shared_ptr<Row>&row) override;
     void close() override;
 };

@@ -16,20 +16,10 @@
 #include "print_table.hpp"
 
 int main(void){
-  int block_id = 0;
   auto pool =  std::make_shared<Buffer_Pool>();
   auto catalog = std::make_shared<Catalog>();
   if(std::filesystem::exists("catalog.db")){
     catalog->load("catalog.db");
-  }
-  else{
-    auto schema = std::make_shared<Schema>();
-    schema->add_field("name", Field_type::VARCHAR);
-    schema->add_field("surname", Field_type::VARCHAR);
-    schema->add_field("age", Field_type::INT);
-    schema->add_field("salary", Field_type::INT);
-    catalog->create_table("student", schema, block_id);
-    catalog->save("catalog.db");
   }
   std::string source;
   while (true) {
@@ -79,9 +69,7 @@ int main(void){
         }
         print_table(columns, rows);
         std::cout << rows.size() << " rows returned.\n";
-      } else {
-          std::cout << "Statement executed successfully\n";
-      }
+      } 
     }
     catch (const std::exception& e) {
       std::cerr << "Error: " << e.what() << '\n';

@@ -8,6 +8,7 @@
 #include "filter.hpp"
 #include "seqscan.hpp"
 #include "catalog.hpp"
+#include "index.hpp"
 
 class Planner{
   public:

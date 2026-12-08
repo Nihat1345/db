@@ -107,9 +107,11 @@ void Buffer_Pool::update_record(
     std::variant<std::string,int> value
     ){
   table_name+=".db";
-  if(buffer_.find(block_id) == buffer_.end()){
+  auto it = buffer_.find(block_id);
+  if(it == buffer_.end()){
     auto block = std::make_unique<Block>(table_name,block_id);
     add(std::move(block));
   }
-  buffer_[block_id]->update_value(id,schema,field_name,value);
+  it->second->update_value(id,schema,field_name,value);
+  it->second->flush();
 }
